@@ -1095,35 +1095,6 @@ export default defineComponent({
       opacity: 0,
     });
 
-    const homeViewWidth = document.getElementById("homeView")!.clientWidth;
-    const featureCallouts1Width =
-      document.getElementById("featureCallouts1")!.clientWidth;
-    const featureCallouts2Width =
-      document.getElementById("featureCallouts2")!.clientWidth;
-
-    gsap.to("#featureCallouts1", {
-      scrollTrigger: {
-        trigger: "#featureCallouts1",
-        start: "center center",
-        end: `+=${featureCallouts1Width - homeViewWidth}`,
-        scrub: -1,
-        pin: true,
-        anticipatePin: 1,
-      },
-      x: homeViewWidth - featureCallouts1Width,
-    });
-    gsap.from("#featureCallouts2", {
-      scrollTrigger: {
-        trigger: "#featureCallouts2",
-        start: "center center",
-        end: `+=${featureCallouts2Width - homeViewWidth}`,
-        scrub: -1,
-        pin: true,
-        anticipatePin: 1,
-      },
-      x: homeViewWidth - featureCallouts2Width,
-    });
-
     const scrollTimeLine = gsap.timeline({
       scrollTrigger: {
         trigger: "#sectionB",
@@ -1263,6 +1234,36 @@ export default defineComponent({
     this.loadStats();
   },
   methods: {
+    setFeatureCalloutsAnimation() {
+      const homeViewWidth = document.getElementById("homeView")!.clientWidth;
+      const featureCallouts1Width =
+        document.getElementById("featureCallouts1")!.clientWidth;
+      const featureCallouts2Width =
+        document.getElementById("featureCallouts2")!.clientWidth;
+
+      gsap.to("#featureCallouts1", {
+        scrollTrigger: {
+          trigger: "#featureCallouts1",
+          start: "center center",
+          end: `+=${featureCallouts1Width - homeViewWidth}`,
+          scrub: -1,
+          pin: true,
+          anticipatePin: 1,
+        },
+        x: homeViewWidth - featureCallouts1Width,
+      });
+      gsap.from("#featureCallouts2", {
+        scrollTrigger: {
+          trigger: "#featureCallouts2",
+          start: "center center",
+          end: `+=${featureCallouts2Width - homeViewWidth}`,
+          scrub: -1,
+          pin: true,
+          anticipatePin: 1,
+        },
+        x: homeViewWidth - featureCallouts2Width,
+      });
+    },
     formatStat(value: number) {
       const formattedValue = new Intl.NumberFormat(this.$i18n.locale, {
         notation: "compact",
@@ -1322,6 +1323,8 @@ export default defineComponent({
         this.$nextTick(() => this.animateStats());
       } catch {
         // Stats are non-critical; fail silently.
+      } finally {
+        this.setFeatureCalloutsAnimation();
       }
     },
   },
