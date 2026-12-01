@@ -16,7 +16,7 @@ services:
       - 3000:80
 
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     env_file:
       - .env
