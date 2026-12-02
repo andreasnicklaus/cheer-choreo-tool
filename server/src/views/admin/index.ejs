@@ -86,6 +86,18 @@
             href: null,
             delta: kpi.feedback.delta,
           },
+          {
+            label: "Members created",
+            value: kpi.member.count,
+            series: kpi.member.points,
+            href: "/admin/db/members",
+          },
+          {
+            label: "Teams created",
+            value: kpi.team.count,
+            series: kpi.team.points,
+            href: "/admin/db/teams",
+          },
         ];
       %>
       <div class="kpi-toolbar mb-3">
@@ -103,7 +115,7 @@
 
       <div class="row g-3 mb-4">
         <% kpiCards.forEach((card) => { %>
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-4">
           <% if (card.href) { %>
           <a class="panel kpi" href="<%= card.href %>">
           <% } else { %>
@@ -132,12 +144,12 @@
       </div>
 
       <div class="panel mb-4 kpi-chart-panel">
-        <h2>Choreos over time</h2>
+        <h2>Activity over time</h2>
         <div class="kpi-chart">
           <canvas
             id="kpi-chart"
             role="img"
-            aria-label="Choreos over time"
+            aria-label="Activity over time"
           ></canvas>
         </div>
       </div>
@@ -279,7 +291,6 @@
         const locale = <%- JSON.stringify(locale || "en") %>;
         const bucket = range === "1y" ? "week" : range === "all" ? "month" : "day";
         const labels = <%- JSON.stringify(kpi.choreo.points.map((point) => point.label)) %>;
-        const values = <%- JSON.stringify(kpi.choreo.points.map((point) => point.value)) %>;
 
         const token = (name) =>
           getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -296,22 +307,42 @@
             : date.toLocaleDateString(locale, { month: "short", day: "numeric" });
         };
 
+        Chart.defaults.font.family = token("--font-body");
+        Chart.defaults.color = token("--color-muted");
+
+        const series = [
+          {
+            label: "Choreos created",
+            values: <%- JSON.stringify(kpi.choreo.points.map((point) => point.value)) %>,
+            color: token("--color-accent"),
+          },
+          {
+            label: "New users",
+            values: <%- JSON.stringify(kpi.users.points.map((point) => point.value)) %>,
+            color: token("--color-success"),
+          },
+          {
+            label: "Active users",
+            values: <%- JSON.stringify(kpi.active.points.map((point) => point.value)) %>,
+            color: token("--color-ink-2"),
+          },
+        ];
+
         new Chart(canvas, {
           type: "line",
           data: {
             labels: labels.map(formatLabel),
-            datasets: [
-              {
-                data: values,
-                borderColor: token("--color-accent"),
-                borderWidth: 2,
-                tension: 0.25,
-                pointRadius: 0,
-                pointHoverRadius: 4,
-                pointHoverBackgroundColor: token("--color-accent"),
-                spanGaps: true,
-              },
-            ],
+            datasets: series.map((entry) => ({
+              label: entry.label,
+              data: entry.values,
+              borderColor: entry.color,
+              backgroundColor: entry.color,
+              borderWidth: 2,
+              tension: 0.25,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              spanGaps: true,
+            })),
           },
           options: {
             responsive: true,
@@ -322,13 +353,20 @@
               : { duration: 300 },
             interaction: { mode: "index", intersect: false },
             plugins: {
-              legend: { display: false },
+              legend: {
+                display: true,
+                labels: {
+                  color: token("--color-ink-2"),
+                  usePointStyle: true,
+                  boxWidth: 8,
+                },
+              },
               tooltip: {
-                displayColors: false,
                 callbacks: {
                   title: (items) =>
                     items.length ? formatLabel(labels[items[0].dataIndex]) : "",
-                  label: (context) => String(context.parsed.y),
+                  label: (context) =>
+                    `${context.dataset.label}: ${context.parsed.y}`,
                 },
               },
             },

@@ -1,6 +1,8 @@
 import Choreo from "../db/models/choreo";
 import Feedback from "../db/models/feedback";
 import LoginHistory from "../db/models/loginHistory";
+import Member from "../db/models/member";
+import Team from "../db/models/team";
 import User from "../db/models/user";
 import logger from "../plugins/winston";
 
@@ -38,6 +40,8 @@ type Series = {
 type DashboardKpis = {
   range: RangeKey;
   choreo: Series;
+  member: Series;
+  team: Series;
   users: Series;
   active: Series;
   feedback: {
@@ -190,28 +194,39 @@ class DashboardService {
     const where = range.since
       ? { createdAt: { [Op.gte]: range.since } }
       : undefined;
-    const [choreoDates, userDates, logins, feedbackRows] = await Promise.all([
-      this.fetchDates(Choreo, range.since),
-      this.fetchDates(User, range.since),
-      LoginHistory.findAll({
-        attributes: ["UserId", "createdAt"],
-        where,
-        raw: true,
-      }) as unknown as Promise<{ UserId: string; createdAt: Date | string }[]>,
-      Feedback.findAll({
-        attributes: ["stars", "createdAt"],
-        where,
-        raw: true,
-      }) as unknown as Promise<{ stars: number; createdAt: Date | string }[]>,
-    ]);
+    const [choreoDates, userDates, memberDates, teamDates, logins, feedbackRows] =
+      await Promise.all([
+        this.fetchDates(Choreo, range.since),
+        this.fetchDates(User, range.since),
+        this.fetchDates(Member, range.since),
+        this.fetchDates(Team, range.since),
+        LoginHistory.findAll({
+          attributes: ["UserId", "createdAt"],
+          where,
+          raw: true,
+        }) as unknown as Promise<
+          { UserId: string; createdAt: Date | string }[]
+        >,
+        Feedback.findAll({
+          attributes: ["stars", "createdAt"],
+          where,
+          raw: true,
+        }) as unknown as Promise<{ stars: number; createdAt: Date | string }[]>,
+      ]);
 
     const loginDates = logins.map((row) => new Date(row.createdAt));
     const feedbackDates = feedbackRows.map((row) => new Date(row.createdAt));
     const feedbackStars = feedbackRows.map((row) => row.stars);
 
-    const choreoLabels = this.buildBuckets(range, minDate(choreoDates));
-    const userLabels = this.buildBuckets(range, minDate(userDates));
-    const loginLabels = this.buildBuckets(range, minDate(loginDates));
+    // Count series share one bucket list so the multi-series chart stays aligned.
+    const countStart = minDate([
+      ...choreoDates,
+      ...userDates,
+      ...memberDates,
+      ...teamDates,
+      ...loginDates,
+    ]);
+    const countLabels = this.buildBuckets(range, countStart);
     const feedbackLabels = this.buildBuckets(range, minDate(feedbackDates));
 
     const feedbackCounts = this.countByLabel(
@@ -267,22 +282,36 @@ class DashboardService {
       choreo: {
         count: choreoDates.length,
         points: this.toPoints(
-          choreoLabels,
-          this.countByLabel(choreoDates, choreoLabels, range.bucket),
+          countLabels,
+          this.countByLabel(choreoDates, countLabels, range.bucket),
         ),
       },
       users: {
         count: userDates.length,
         points: this.toPoints(
-          userLabels,
-          this.countByLabel(userDates, userLabels, range.bucket),
+          countLabels,
+          this.countByLabel(userDates, countLabels, range.bucket),
+        ),
+      },
+      member: {
+        count: memberDates.length,
+        points: this.toPoints(
+          countLabels,
+          this.countByLabel(memberDates, countLabels, range.bucket),
+        ),
+      },
+      team: {
+        count: teamDates.length,
+        points: this.toPoints(
+          countLabels,
+          this.countByLabel(teamDates, countLabels, range.bucket),
         ),
       },
       active: {
         count: new Set(logins.map((row) => row.UserId)).size,
         points: this.toPoints(
-          loginLabels,
-          this.countByLabel(loginDates, loginLabels, range.bucket),
+          countLabels,
+          this.countByLabel(loginDates, countLabels, range.bucket),
         ),
       },
       feedback: {

@@ -3,6 +3,8 @@ import DashboardService, { Range } from "@/services/DashboardService";
 import Choreo from "@/db/models/choreo";
 import Feedback from "@/db/models/feedback";
 import LoginHistory from "@/db/models/loginHistory";
+import Member from "@/db/models/member";
+import Team from "@/db/models/team";
 import User from "@/db/models/user";
 
 jest.mock("@/plugins/winston", () => ({
@@ -54,6 +56,8 @@ describe("DashboardService", () => {
     await LoginHistory.destroy({ where: {} });
     await Feedback.destroy({ where: {} });
     await Choreo.destroy({ where: {} });
+    await Member.destroy({ where: {} });
+    await Team.destroy({ where: {} });
     await User.destroy({ where: {} });
   });
 
@@ -89,6 +93,8 @@ describe("DashboardService", () => {
       expect(kpi.choreo.count).toBe(0);
       expect(kpi.users.count).toBe(0);
       expect(kpi.active.count).toBe(0);
+      expect(kpi.member.count).toBe(0);
+      expect(kpi.team.count).toBe(0);
       expect(kpi.feedback.average).toBeNull();
       expect(kpi.feedback.delta).toBeNull();
       expect(kpi.choreo.points.length).toBeGreaterThanOrEqual(30);
@@ -125,11 +131,31 @@ describe("DashboardService", () => {
         counts: 4,
         matType: "cheer",
         UserId: oldUser.id,
-        createdAt: daysAgo(40),
+        createdAt: daysAgo(100),
       });
       await LoginHistory.create({ UserId: user.id, createdAt: daysAgo(0) });
       await LoginHistory.create({ UserId: user.id, createdAt: daysAgo(1) });
       await LoginHistory.create({ UserId: oldUser.id, createdAt: daysAgo(5) });
+      await Member.create({
+        name: "Recent member",
+        abbreviation: "RM",
+        createdAt: daysAgo(3),
+      });
+      await Member.create({
+        name: "Out of range member",
+        abbreviation: "OM",
+        createdAt: daysAgo(40),
+      });
+      await Team.create({
+        name: "Recent team",
+        UserId: user.id,
+        createdAt: daysAgo(6),
+      });
+      await Team.create({
+        name: "Out of range team",
+        UserId: oldUser.id,
+        createdAt: daysAgo(40),
+      });
 
       const kpi = await DashboardService.getKpis(
         DashboardService.parseRange("30d"),
@@ -140,12 +166,29 @@ describe("DashboardService", () => {
       ).toBe(2);
       expect(kpi.users.count).toBe(1);
       expect(kpi.active.count).toBe(2);
+      expect(kpi.member.count).toBe(1);
+      expect(kpi.team.count).toBe(1);
 
       const allTime = await DashboardService.getKpis(
         DashboardService.parseRange("all"),
       );
       expect(allTime.choreo.count).toBe(3);
       expect(allTime.users.count).toBe(2);
+      expect(allTime.member.count).toBe(2);
+      expect(allTime.team.count).toBe(2);
+
+      // The multi-series chart plots these arrays together: they must align.
+      const lengths = [
+        allTime.choreo.points.length,
+        allTime.users.points.length,
+        allTime.member.points.length,
+        allTime.team.points.length,
+        allTime.active.points.length,
+      ];
+      expect(new Set(lengths).size).toBe(1);
+      expect(
+        allTime.choreo.points.map((point) => point.label),
+      ).toEqual(allTime.active.points.map((point) => point.label));
     });
 
     test("buckets login activity per period", async () => {
