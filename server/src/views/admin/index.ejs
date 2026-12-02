@@ -25,6 +25,125 @@
       </div>
       <% } %>
 
+      <%
+        function sparkPath(points, width, height) {
+          const values = points
+            .map((point) => point.value)
+            .filter((value) => value !== null && value !== undefined);
+          if (values.length < 2) return "";
+          const max = Math.max(...values);
+          const min = Math.min(...values);
+          const span = max - min;
+          const x = (index) =>
+            points.length === 1 ? width : (index / (points.length - 1)) * width;
+          const y = (value) =>
+            span === 0 ? height / 2 : height - 2 - ((value - min) / span) * (height - 4);
+          let path = "";
+          let open = false;
+          points.forEach((point, index) => {
+            if (point.value === null || point.value === undefined) {
+              open = false;
+              return;
+            }
+            path += `${open ? "L" : "M"}${x(index).toFixed(1)},${y(point.value).toFixed(1)} `;
+            open = true;
+          });
+          return path.trim();
+        }
+        const rangeOptions = [
+          { key: "7d", label: "7 days" },
+          { key: "30d", label: "30 days" },
+          { key: "1y", label: "1 year" },
+          { key: "all", label: "All time" },
+        ];
+      %>
+
+      <% if (locals.kpi) { %>
+      <%
+        const kpiCards = [
+          {
+            label: "Choreos created",
+            value: kpi.choreo.count,
+            series: kpi.choreo.points,
+            href: "/admin/db/choreos",
+          },
+          {
+            label: "Active users",
+            value: kpi.active.count,
+            series: kpi.active.points,
+            href: "/admin/users",
+          },
+          {
+            label: "New users",
+            value: kpi.users.count,
+            series: kpi.users.points,
+            href: "/admin/users",
+          },
+          {
+            label: "Feedback average",
+            value: kpi.feedback.average,
+            series: kpi.feedback.points,
+            href: null,
+            delta: kpi.feedback.delta,
+          },
+        ];
+      %>
+      <div class="kpi-toolbar mb-3">
+        <span class="label" id="range-label">Range</span>
+        <div class="btn-group" role="group" aria-labelledby="range-label">
+          <% rangeOptions.forEach((option) => { %>
+          <a
+            class="key<%= kpi.range === option.key ? " key--primary" : "" %>"
+            href="?range=<%= option.key %>"
+            <%- kpi.range === option.key ? 'aria-current="true"' : "" %>
+          ><%= option.label %></a>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <% kpiCards.forEach((card) => { %>
+        <div class="col-12 col-sm-6 col-xl-3">
+          <% if (card.href) { %>
+          <a class="panel kpi" href="<%= card.href %>">
+          <% } else { %>
+          <div class="panel kpi">
+          <% } %>
+            <small class="text-muted kpi__label"><%= card.label %></small>
+            <div class="kpi__value"><%= card.value ?? "—" %></div>
+            <% if (typeof card.delta === "number") { %>
+            <div class="kpi__delta">
+              <span class="trend <%= card.delta > 0 ? "trend--positive" : card.delta < 0 ? "trend--negative" : "trend--neutral" %>">
+                <%= card.delta > 0 ? `+${card.delta}` : card.delta %>
+              </span>
+              <small class="text-muted">vs. previous period</small>
+            </div>
+            <% } %>
+            <svg class="spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+              <path d="<%= sparkPath(card.series, 120, 36) %>" vector-effect="non-scaling-stroke" />
+            </svg>
+          <% if (card.href) { %>
+          </a>
+          <% } else { %>
+          </div>
+          <% } %>
+        </div>
+        <% }) %>
+      </div>
+
+      <div class="panel mb-4 kpi-chart-panel">
+        <h2>Choreos over time</h2>
+        <div class="kpi-chart">
+          <canvas
+            id="kpi-chart"
+            role="img"
+            aria-label="Choreos over time"
+          ></canvas>
+        </div>
+      </div>
+      <noscript><style>.kpi-chart-panel { display: none; }</style></noscript>
+      <% } %>
+
       <div class="panel mb-4" style="padding: 0;">
         <table class="table mb-0 dashboard-table">
           <thead>
@@ -130,31 +249,6 @@
         </table>
       </div>
 
-      <% if (locals.usersLoggedInPercentage != null || locals.feedbackAverage) { %>
-      <div class="row g-3">
-        <% if (locals.usersLoggedInPercentage != null) { %>
-        <div class="col-md-6">
-          <div class="panel">
-            <small class="text-muted"><%= t('admin.index.logged-in') %></small>
-            <div style="font-size: var(--text-3xl); font-weight: 600; font-family: var(--font-display); letter-spacing: var(--tracking-display);">
-              <%= usersLoggedInPercentage %>%
-            </div>
-          </div>
-        </div>
-        <% } %>
-        <% if (locals.feedbackAverage) { %>
-        <div class="col-md-6">
-          <div class="panel">
-            <small class="text-muted"><%= t('entities.feedback') %></small>
-            <div style="font-size: var(--text-3xl); font-weight: 600; font-family: var(--font-display); letter-spacing: var(--tracking-display);">
-              <%= feedbackAverage %>
-            </div>
-            <small class="text-muted">last month <%= feedbackAverageOfLastMonth %></small>
-          </div>
-        </div>
-        <% } %>
-      </div>
-      <% } %>
     </main>
 
     <footer><%- include('./partials/footer'); %></footer>
@@ -170,5 +264,96 @@
         });
       });
     </script>
+    <% if (locals.kpi) { %>
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
+      integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0"
+      crossorigin="anonymous"
+    ></script>
+    <script nonce="<%= cspNonce %>">
+      (() => {
+        const canvas = document.getElementById("kpi-chart");
+        if (!canvas || typeof Chart === "undefined") return;
+
+        const range = <%- JSON.stringify(kpi.range) %>;
+        const locale = <%- JSON.stringify(locale || "en") %>;
+        const bucket = range === "1y" ? "week" : range === "all" ? "month" : "day";
+        const labels = <%- JSON.stringify(kpi.choreo.points.map((point) => point.label)) %>;
+        const values = <%- JSON.stringify(kpi.choreo.points.map((point) => point.value)) %>;
+
+        const token = (name) =>
+          getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        const parseLabel = (label) => {
+          const [year, month, day] = label.split("-").map(Number);
+          return day === undefined
+            ? new Date(year, month - 1, 1)
+            : new Date(year, month - 1, day);
+        };
+        const formatLabel = (label) => {
+          const date = parseLabel(label);
+          return bucket === "month"
+            ? date.toLocaleDateString(locale, { month: "short", year: "2-digit" })
+            : date.toLocaleDateString(locale, { month: "short", day: "numeric" });
+        };
+
+        new Chart(canvas, {
+          type: "line",
+          data: {
+            labels: labels.map(formatLabel),
+            datasets: [
+              {
+                data: values,
+                borderColor: token("--color-accent"),
+                borderWidth: 2,
+                tension: 0.25,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                pointHoverBackgroundColor: token("--color-accent"),
+                spanGaps: true,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? false
+              : { duration: 300 },
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                displayColors: false,
+                callbacks: {
+                  title: (items) =>
+                    items.length ? formatLabel(labels[items[0].dataIndex]) : "",
+                  label: (context) => String(context.parsed.y),
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: {
+                  color: token("--color-muted"),
+                  autoSkip: true,
+                  maxTicksLimit: 8,
+                  maxRotation: 0,
+                },
+                grid: { display: false },
+                border: { color: token("--color-rule-2") },
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { color: token("--color-muted"), precision: 0 },
+                grid: { color: token("--color-rule") },
+                border: { display: false },
+              },
+            },
+          },
+        });
+      })();
+    </script>
+    <% } %>
   </body>
 </html>
