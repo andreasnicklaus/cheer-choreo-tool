@@ -7,6 +7,7 @@ import Feedback from "@/db/models/feedback";
 import Hit from "@/db/models/hit";
 import HitMembership from "@/db/models/hitMembership";
 import Lineup from "@/db/models/lineup";
+import LoginHistory from "@/db/models/loginHistory";
 import Member from "@/db/models/member";
 import NotificationModel from "@/db/models/notification";
 import Position from "@/db/models/position";
@@ -127,6 +128,11 @@ User.hasMany(Feedback);
 
 NotificationModel.belongsTo(User);
 User.hasMany(NotificationModel);
+
+User.hasMany(LoginHistory, {
+  onDelete: "CASCADE",
+});
+LoginHistory.belongsTo(User);
 
 User.hasMany(UserAccess, {
   as: "childAccess",

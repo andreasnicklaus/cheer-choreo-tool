@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response, Router } from "express";
 import { z } from "zod";
 import User from "../db/models/user";
+import LoginHistory from "../db/models/loginHistory";
 import { UniqueConstraintError } from "sequelize";
 import UserService from "../services/UserService";
 import MailService from "../services/MailService";
@@ -259,6 +260,7 @@ router.post(
         //       "Du musst dein E-Mail-Adresse bestätigen, um dein Konto zu aktivieren",
         //   });
         await UserService.update(user.id, { lastLoggedIn: Date.now() });
+        await LoginHistory.create({ UserId: user.id });
         const token = AuthService.generateAccessToken(user.id);
         res.send(token);
         next();

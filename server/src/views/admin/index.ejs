@@ -25,6 +25,122 @@
       </div>
       <% } %>
 
+      <%
+        const rangeOptions = [
+          { key: "7d", label: "7 days" },
+          { key: "30d", label: "30 days" },
+          { key: "1y", label: "1 year" },
+          { key: "all", label: "All time" },
+        ];
+      %>
+
+      <% if (locals.kpi) { %>
+      <%
+        const kpiCards = [
+          {
+            key: "choreo",
+            label: "Choreos created",
+            value: kpi.choreo.count,
+            series: kpi.choreo.points,
+            href: "/admin/db/choreos",
+          },
+          {
+            key: "active",
+            label: "Active users",
+            value: kpi.active.count,
+            series: kpi.active.points,
+            href: "/admin/users",
+          },
+          {
+            key: "users",
+            label: "New users",
+            value: kpi.users.count,
+            series: kpi.users.points,
+            href: "/admin/users",
+          },
+          {
+            key: "feedback",
+            label: "Feedback average",
+            value: kpi.feedback.average,
+            series: kpi.feedback.points,
+            href: null,
+            delta: kpi.feedback.delta,
+          },
+          {
+            key: "member",
+            label: "Members created",
+            value: kpi.member.count,
+            series: kpi.member.points,
+            href: "/admin/db/members",
+          },
+          {
+            key: "team",
+            label: "Teams created",
+            value: kpi.team.count,
+            series: kpi.team.points,
+            href: "/admin/db/teams",
+          },
+        ];
+      %>
+      <div class="kpi-toolbar mb-3">
+        <span class="label" id="range-label">Range</span>
+        <div class="btn-group" role="group" aria-labelledby="range-label">
+          <% rangeOptions.forEach((option) => { %>
+          <a
+            class="key<%= kpi.range === option.key ? " key--primary" : "" %>"
+            href="?range=<%= option.key %>"
+            <%- kpi.range === option.key ? 'aria-current="true"' : "" %><!-- njsscan-ignore: ejs_ect_template -->
+          ><%= option.label %></a>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <% kpiCards.forEach((card) => { %>
+        <div class="col-12 col-sm-6 col-xl-4">
+          <% if (card.href) { %>
+          <a class="panel kpi" href="<%= card.href %>">
+          <% } else { %>
+          <div class="panel kpi">
+          <% } %>
+            <small class="text-muted kpi__label"><%= card.label %></small>
+            <div class="kpi__value"><%= card.value ?? "—" %></div>
+            <% if (typeof card.delta === "number") { %>
+            <div class="kpi__delta">
+              <span class="trend <%= card.delta > 0 ? "trend--positive" : card.delta < 0 ? "trend--negative" : "trend--neutral" %>">
+                <%= card.delta > 0 ? `+${card.delta}` : card.delta %>
+              </span>
+              <small class="text-muted">vs. previous period</small>
+            </div>
+            <% } %>
+            <div class="spark" aria-hidden="true">
+              <canvas
+                id="spark-<%= card.key %>"
+                data-series="<%= JSON.stringify(card.series.map((point) => point.value)) %>"
+              ></canvas>
+            </div>
+          <% if (card.href) { %>
+          </a>
+          <% } else { %>
+          </div>
+          <% } %>
+        </div>
+        <% }) %>
+      </div>
+
+      <div class="panel mb-4 kpi-chart-panel">
+        <h2>Activity over time</h2>
+        <div class="kpi-chart">
+          <canvas
+            id="kpi-chart"
+            role="img"
+            aria-label="Activity over time"
+          ></canvas>
+        </div>
+      </div>
+      <noscript><style>.kpi-chart-panel, .spark { display: none; }</style></noscript>
+      <% } %>
+
       <div class="panel mb-4" style="padding: 0;">
         <table class="table mb-0 dashboard-table">
           <thead>
@@ -130,31 +246,6 @@
         </table>
       </div>
 
-      <% if (locals.usersLoggedInPercentage != null || locals.feedbackAverage) { %>
-      <div class="row g-3">
-        <% if (locals.usersLoggedInPercentage != null) { %>
-        <div class="col-md-6">
-          <div class="panel">
-            <small class="text-muted"><%= t('admin.index.logged-in') %></small>
-            <div style="font-size: var(--text-3xl); font-weight: 600; font-family: var(--font-display); letter-spacing: var(--tracking-display);">
-              <%= usersLoggedInPercentage %>%
-            </div>
-          </div>
-        </div>
-        <% } %>
-        <% if (locals.feedbackAverage) { %>
-        <div class="col-md-6">
-          <div class="panel">
-            <small class="text-muted"><%= t('entities.feedback') %></small>
-            <div style="font-size: var(--text-3xl); font-weight: 600; font-family: var(--font-display); letter-spacing: var(--tracking-display);">
-              <%= feedbackAverage %>
-            </div>
-            <small class="text-muted">last month <%= feedbackAverageOfLastMonth %></small>
-          </div>
-        </div>
-        <% } %>
-      </div>
-      <% } %>
     </main>
 
     <footer><%- include('./partials/footer'); %></footer>
@@ -170,5 +261,165 @@
         });
       });
     </script>
+    <% if (locals.kpi) { %>
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
+      integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0"
+      crossorigin="anonymous"
+    ></script>
+    <script nonce="<%= cspNonce %>">
+      (() => {
+        const canvas = document.getElementById("kpi-chart");
+        if (!canvas || typeof Chart === "undefined") return;
+
+        const range = <%- JSON.stringify(kpi.range) %><!-- njsscan-ignore: ejs_ect_template -->;
+        const locale = <%- JSON.stringify(locale || "en") %><!-- njsscan-ignore: ejs_ect_template -->;
+        const bucket = range === "1y" ? "week" : range === "all" ? "month" : "day";
+        const labels = <%- JSON.stringify(kpi.choreo.points.map((point) => point.label)) %><!-- njsscan-ignore: ejs_ect_template -->;
+
+        const token = (name) =>
+          getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        const parseLabel = (label) => {
+          const [year, month, day] = label.split("-").map(Number);
+          return day === undefined
+            ? new Date(year, month - 1, 1)
+            : new Date(year, month - 1, day);
+        };
+        const formatLabel = (label) => {
+          const date = parseLabel(label);
+          return bucket === "month"
+            ? date.toLocaleDateString(locale, { month: "short", year: "2-digit" })
+            : date.toLocaleDateString(locale, { month: "short", day: "numeric" });
+        };
+
+        Chart.defaults.font.family = token("--font-body");
+        Chart.defaults.color = token("--color-muted");
+
+        const series = [
+          {
+            label: "Active users",
+            values: <%- JSON.stringify(kpi.active.points.map((point) => point.value)) %><!-- njsscan-ignore: ejs_ect_template -->,
+            color: token("--color-ink-2"),
+          },
+          {
+            label: "Choreos created",
+            values: <%- JSON.stringify(kpi.choreo.points.map((point) => point.value)) %><!-- njsscan-ignore: ejs_ect_template -->,
+            color: token("--color-accent"),
+          },
+          {
+            label: "New users",
+            values: <%- JSON.stringify(kpi.users.points.map((point) => point.value)) %><!-- njsscan-ignore: ejs_ect_template -->,
+            color: token("--color-success"),
+          },
+        ];
+
+        new Chart(canvas, {
+          type: "line",
+          data: {
+            labels: labels.map(formatLabel),
+            datasets: series.map((entry) => ({
+              label: entry.label,
+              data: entry.values,
+              borderColor: entry.color,
+              backgroundColor: entry.color,
+              borderWidth: 2,
+              tension: 0.25,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              spanGaps: true,
+            })),
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? false
+              : { duration: 300 },
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: {
+                display: true,
+                labels: {
+                  color: token("--color-ink-2"),
+                  usePointStyle: true,
+                  boxWidth: 8,
+                  padding: 18,
+                },
+              },
+              tooltip: {
+                callbacks: {
+                  title: (items) =>
+                    items.length ? formatLabel(labels[items[0].dataIndex]) : "",
+                  label: (context) =>
+                    `${context.dataset.label}: ${context.parsed.y}`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: {
+                  color: token("--color-muted"),
+                  autoSkip: true,
+                  maxTicksLimit: 8,
+                  maxRotation: 0,
+                },
+                grid: { display: false },
+                border: { color: token("--color-rule-2") },
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { color: token("--color-muted"), precision: 0 },
+                grid: { color: token("--color-rule") },
+                border: { display: false },
+              },
+            },
+          },
+        });
+        const reducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+
+        const sparkColor = token("--color-accent");
+        document.querySelectorAll(".spark canvas[data-series]").forEach((el) => {
+          const values = JSON.parse(el.dataset.series);
+          new Chart(el, {
+            type: "line",
+            data: {
+              labels,
+              datasets: [
+                {
+                  data: values,
+                  borderColor: sparkColor,
+                  borderWidth: 1.5,
+                  tension: 0.25,
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  fill: false,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              layout: {
+                padding: { bottom: 1 },
+              },
+              animation: reducedMotion ? false : { duration: 300 },
+              events: [],
+              plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false },
+              },
+              scales: {
+                x: { display: false },
+                y: { display: false },
+              },
+            },
+          });
+        });
+      })();
+    </script>
+    <% } %>
   </body>
 </html>

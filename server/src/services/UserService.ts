@@ -1,5 +1,6 @@
 import { NotFoundError } from "@/utils/errors";
 import User from "../db/models/user";
+import LoginHistory from "../db/models/loginHistory";
 import MailService from "./MailService";
 import NotificationService from "./NotificationService";
 import FeatureFlagService, { FeatureFlagKey } from "./FeatureFlagService";
@@ -276,6 +277,7 @@ class UserService {
         `Existing social user found provider=${provider} socialId=${socialId}`,
       );
       await existing.update({ lastLoggedIn: new Date() });
+      await LoginHistory.create({ UserId: existing.id });
       return existing;
     }
 
@@ -301,6 +303,7 @@ class UserService {
         password: undefined,
         emailConfirmed: true,
       });
+      await LoginHistory.create({ UserId: user.id });
       logger.debug(
         `Created social user provider=${provider} socialId=${socialId} username=${username}`,
       );

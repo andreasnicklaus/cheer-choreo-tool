@@ -14,6 +14,7 @@ import SeasonTeamService from "../../services/SeasonTeamService";
 import TeamService from "../../services/TeamService";
 import FeedbackService from "../../services/FeedbackService";
 import NotificationService from "../../services/NotificationService";
+import DashboardService from "../../services/DashboardService";
 
 const router = Router();
 
@@ -46,12 +47,14 @@ router.use(function (req: Request, res: Response, next: NextFunction) {
 });
 
 async function renderDashboard(req: Request, res: Response) {
+  const range = DashboardService.parseRange(
+    typeof req.query.range === "string" ? req.query.range : undefined,
+  );
   return Promise.all([
     AdminService.getCount(),
     AdminService.getTrend(),
     UserService.getCount(),
     UserService.getTrend(),
-    UserService.getLoggedInPercentage(),
     ChoreoService.getCount(),
     ChoreoService.getTrend(),
     ClubService.getCount(),
@@ -65,17 +68,15 @@ async function renderDashboard(req: Request, res: Response) {
     TeamService.getCount(),
     TeamService.getTrend(),
     FeedbackService.getNewest(),
-    FeedbackService.getTotalAverage(),
-    FeedbackService.getAverageOfLastMonth(),
     NotificationService.getReadPercentage(),
     NotificationService.getReadTrend(),
+    DashboardService.getKpis(range),
   ]).then(
     ([
       adminCount,
       adminTrend,
       userCount,
       userTrend,
-      usersLoggedInPercentage,
       choreoCount,
       choreoTrend,
       clubCount,
@@ -89,10 +90,9 @@ async function renderDashboard(req: Request, res: Response) {
       teamCount,
       teamTrend,
       newestFeedback,
-      feedbackAverage,
-      feedbackAverageOfLastMonth,
       notificationPercentage,
       notificationTrend,
+      kpi,
     ]) => {
       return res.render("../src/views/admin/index.ejs", {
         username: req.Admin.username,
@@ -100,7 +100,6 @@ async function renderDashboard(req: Request, res: Response) {
         adminTrend,
         userCount,
         userTrend,
-        usersLoggedInPercentage,
         choreoCount,
         choreoTrend,
         clubCount,
@@ -114,10 +113,9 @@ async function renderDashboard(req: Request, res: Response) {
         teamCount,
         teamTrend,
         newestFeedback,
-        feedbackAverage,
-        feedbackAverageOfLastMonth,
         notificationPercentage,
         notificationTrend,
+        kpi,
       }); // njsscan-ignore: express_lfr_warning
     },
   );
