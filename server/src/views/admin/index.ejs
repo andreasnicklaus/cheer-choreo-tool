@@ -26,30 +26,6 @@
       <% } %>
 
       <%
-        function sparkPath(points, width, height) {
-          const values = points
-            .map((point) => point.value)
-            .filter((value) => value !== null && value !== undefined);
-          if (values.length < 2) return "";
-          const max = Math.max(...values);
-          const min = Math.min(...values);
-          const span = max - min;
-          const x = (index) =>
-            points.length === 1 ? width : (index / (points.length - 1)) * width;
-          const y = (value) =>
-            span === 0 ? height / 2 : height - 2 - ((value - min) / span) * (height - 4);
-          let path = "";
-          let open = false;
-          points.forEach((point, index) => {
-            if (point.value === null || point.value === undefined) {
-              open = false;
-              return;
-            }
-            path += `${open ? "L" : "M"}${x(index).toFixed(1)},${y(point.value).toFixed(1)} `;
-            open = true;
-          });
-          return path.trim();
-        }
         const rangeOptions = [
           { key: "7d", label: "7 days" },
           { key: "30d", label: "30 days" },
@@ -62,24 +38,28 @@
       <%
         const kpiCards = [
           {
+            key: "choreo",
             label: "Choreos created",
             value: kpi.choreo.count,
             series: kpi.choreo.points,
             href: "/admin/db/choreos",
           },
           {
+            key: "active",
             label: "Active users",
             value: kpi.active.count,
             series: kpi.active.points,
             href: "/admin/users",
           },
           {
+            key: "users",
             label: "New users",
             value: kpi.users.count,
             series: kpi.users.points,
             href: "/admin/users",
           },
           {
+            key: "feedback",
             label: "Feedback average",
             value: kpi.feedback.average,
             series: kpi.feedback.points,
@@ -87,12 +67,14 @@
             delta: kpi.feedback.delta,
           },
           {
+            key: "member",
             label: "Members created",
             value: kpi.member.count,
             series: kpi.member.points,
             href: "/admin/db/members",
           },
           {
+            key: "team",
             label: "Teams created",
             value: kpi.team.count,
             series: kpi.team.points,
@@ -131,9 +113,12 @@
               <small class="text-muted">vs. previous period</small>
             </div>
             <% } %>
-            <svg class="spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
-              <path d="<%= sparkPath(card.series, 120, 36) %>" vector-effect="non-scaling-stroke" />
-            </svg>
+            <div class="spark" aria-hidden="true">
+              <canvas
+                id="spark-<%= card.key %>"
+                data-series="<%= JSON.stringify(card.series.map((point) => point.value)) %>"
+              ></canvas>
+            </div>
           <% if (card.href) { %>
           </a>
           <% } else { %>
@@ -153,7 +138,7 @@
           ></canvas>
         </div>
       </div>
-      <noscript><style>.kpi-chart-panel { display: none; }</style></noscript>
+      <noscript><style>.kpi-chart-panel, .spark { display: none; }</style></noscript>
       <% } %>
 
       <div class="panel mb-4" style="padding: 0;">
@@ -312,6 +297,11 @@
 
         const series = [
           {
+            label: "Active users",
+            values: <%- JSON.stringify(kpi.active.points.map((point) => point.value)) %>,
+            color: token("--color-ink-2"),
+          },
+          {
             label: "Choreos created",
             values: <%- JSON.stringify(kpi.choreo.points.map((point) => point.value)) %>,
             color: token("--color-accent"),
@@ -320,11 +310,6 @@
             label: "New users",
             values: <%- JSON.stringify(kpi.users.points.map((point) => point.value)) %>,
             color: token("--color-success"),
-          },
-          {
-            label: "Active users",
-            values: <%- JSON.stringify(kpi.active.points.map((point) => point.value)) %>,
-            color: token("--color-ink-2"),
           },
         ];
 
@@ -359,6 +344,7 @@
                   color: token("--color-ink-2"),
                   usePointStyle: true,
                   boxWidth: 8,
+                  padding: 18,
                 },
               },
               tooltip: {
@@ -389,6 +375,45 @@
               },
             },
           },
+        });
+        const reducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+
+        const sparkColor = token("--color-accent");
+        document.querySelectorAll(".spark canvas[data-series]").forEach((el) => {
+          const values = JSON.parse(el.dataset.series);
+          new Chart(el, {
+            type: "line",
+            data: {
+              labels,
+              datasets: [
+                {
+                  data: values,
+                  borderColor: sparkColor,
+                  borderWidth: 1.5,
+                  tension: 0.25,
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  fill: false,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: reducedMotion ? false : { duration: 300 },
+              events: [],
+              plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false },
+              },
+              scales: {
+                x: { display: false },
+                y: { display: false },
+              },
+            },
+          });
         });
       })();
     </script>
