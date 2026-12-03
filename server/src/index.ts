@@ -158,7 +158,6 @@ app.use(
       fullscreen: permPolicy,
       geolocation: permPolicy,
       gyroscope: permPolicy,
-      interestCohort: permPolicy,
       // layoutAnimations: permPolicy,
       // legacyImageFormats: permPolicy,
       // loadingFrameDefaultEager: permPolicy,

@@ -272,10 +272,10 @@
         const canvas = document.getElementById("kpi-chart");
         if (!canvas || typeof Chart === "undefined") return;
 
-        const range = <%- JSON.stringify(kpi.range) %><!-- njsscan-ignore: ejs_ect_template -->;
-        const locale = <%- JSON.stringify(locale || "en") %><!-- njsscan-ignore: ejs_ect_template -->;
+        const range = <%- JSON.stringify(kpi.range) %>;<!-- njsscan-ignore: ejs_ect_template -->
+        const locale = <%- JSON.stringify(locale || "en") %>;<!-- njsscan-ignore: ejs_ect_template -->
         const bucket = range === "1y" ? "week" : range === "all" ? "month" : "day";
-        const labels = <%- JSON.stringify(kpi.choreo.points.map((point) => point.label)) %><!-- njsscan-ignore: ejs_ect_template -->;
+        const labels = <%- JSON.stringify(kpi.choreo.points.map((point) => point.label)) %>;<!-- njsscan-ignore: ejs_ect_template -->
 
         const token = (name) =>
           getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -298,17 +298,17 @@
         const series = [
           {
             label: "Active users",
-            values: <%- JSON.stringify(kpi.active.points.map((point) => point.value)) %><!-- njsscan-ignore: ejs_ect_template -->,
+            values: <%- JSON.stringify(kpi.active.points.map((point) => point.value)) %>,<!-- njsscan-ignore: ejs_ect_template -->
             color: token("--color-ink-2"),
           },
           {
             label: "Choreos created",
-            values: <%- JSON.stringify(kpi.choreo.points.map((point) => point.value)) %><!-- njsscan-ignore: ejs_ect_template -->,
+            values: <%- JSON.stringify(kpi.choreo.points.map((point) => point.value)) %>,<!-- njsscan-ignore: ejs_ect_template -->
             color: token("--color-accent"),
           },
           {
             label: "New users",
-            values: <%- JSON.stringify(kpi.users.points.map((point) => point.value)) %><!-- njsscan-ignore: ejs_ect_template -->,
+            values: <%- JSON.stringify(kpi.users.points.map((point) => point.value)) %>,<!-- njsscan-ignore: ejs_ect_template -->
             color: token("--color-success"),
           },
         ];
