@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.1.56",
+  "version": "1.1.57",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -72,7 +72,7 @@
     "@vue/tsconfig": "0.9.1",
     "clean-jsdoc-theme": "5.3.0",
     "eslint": "9.39.5",
-    "eslint-config-prettier": "10.1.8",
+    "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-vue": "10.12.1",
     "globals": "17.14.0",
