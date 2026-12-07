@@ -544,15 +544,30 @@
       <h2 class="mb-3">{{ $t("Home.demo-video-caption") }}</h2>
       <div class="demo-video-wrapper mx-auto" style="max-width: 720px">
         <video
+          :key="demoVideoSrc"
           :src="demoVideoSrc"
           :poster="demoPosterSrc"
-          muted
+          controls
           playsinline
           loop
-          :autoplay="!prefersReducedMotion"
           preload="metadata"
           class="w-100 rounded"
-        ></video>
+        >
+          <track
+            kind="captions"
+            src="/videos/choreo-planer.en.vtt"
+            srclang="en"
+            label="English"
+            :default="$i18n.locale !== 'de'"
+          />
+          <track
+            kind="captions"
+            src="/videos/choreo-planer.de.vtt"
+            srclang="de"
+            label="Deutsch"
+            :default="$i18n.locale === 'de'"
+          />
+        </video>
       </div>
     </section>
 
@@ -962,11 +977,6 @@ export default defineComponent({
         },
       ],
       selectedTeamMembers: [] as string[],
-      // Video-ready slot: set these to enable the demo <video> element, e.g.
-      // demoVideoSrc: "/demo/choreo-demo.mp4",
-      // demoPosterSrc: "/demo/choreo-demo-poster.webp",
-      demoVideoSrc: undefined as string | undefined,
-      demoPosterSrc: undefined as string | undefined,
       statChoreographies: 0,
       statUsers: 0,
       statTargetChoreographies: 0,
@@ -986,6 +996,16 @@ export default defineComponent({
     },
     isDark() {
       return useTheme().isDark.value;
+    },
+    demoVideoSrc() {
+      return this.isDark
+        ? "/videos/choreo-planer-dark.mp4"
+        : "/videos/choreo-planer-light.mp4";
+    },
+    demoPosterSrc() {
+      return this.isDark
+        ? "/videos/choreo-planer-dark.jpg"
+        : "/videos/choreo-planer-light.jpg";
     },
     hitsForCurrentCount() {
       return this.choreo.Hits.filter((h: any) => h.count == this.count).map(
