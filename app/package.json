@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.1.62",
+  "version": "1.2.0",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
