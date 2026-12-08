@@ -500,6 +500,8 @@ export default defineComponent({
         "bg-warning-subtle text-warning-emphasis",
         "bg-success-subtle text-success-emphasis",
         "bg-secondary-subtle text-secondary-emphasis",
+        "bg-primary-subtle text-primary-emphasis",
+        "bg-light-subtle text-light-emphasis",
       ];
       let hash = 0;
       for (const char of teamId) hash = (hash * 31 + char.charCodeAt(0)) | 0;
