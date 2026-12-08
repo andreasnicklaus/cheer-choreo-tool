@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -63,7 +63,7 @@
     "@babel/preset-typescript": "7.29.16",
     "@estruyf/github-actions-reporter": "1.14.1",
     "@iconify-json/bi": "1.2.7",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/js-cookie": "3.0.6",
     "@types/node": "26.6.11",
     "@vitejs/plugin-vue": "6.1.0",
