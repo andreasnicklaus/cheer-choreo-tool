@@ -45,7 +45,7 @@ export default class StartPage extends TestPage {
     await expect(card).toHaveCount(1);
     await expect(card).toContainText(defaultChoreos[0].name);
     await expect(card).toContainText(defaultTeams[0].name);
-    await expect(card).toContainText("7 Eight + 4");
+    await expect(card).toContainText("7 Eights + 4");
 
     // The whole card links to the choreo page
     await expect(
