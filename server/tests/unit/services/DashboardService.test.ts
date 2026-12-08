@@ -67,9 +67,7 @@ describe("DashboardService", () => {
       expect(range.key).toBe("30d");
       expect(range.bucket).toBe("day");
       expect(range.since).not.toBeNull();
-      expect(range.until.valueOf() - range.since!.valueOf()).toBe(
-        30 * DAY_MS,
-      );
+      expect(range.until.valueOf() - range.since!.valueOf()).toBe(30 * DAY_MS);
     });
 
     test("falls back to 30d for an unknown range key", () => {
@@ -186,9 +184,9 @@ describe("DashboardService", () => {
         allTime.active.points.length,
       ];
       expect(new Set(lengths).size).toBe(1);
-      expect(
-        allTime.choreo.points.map((point) => point.label),
-      ).toEqual(allTime.active.points.map((point) => point.label));
+      expect(allTime.choreo.points.map((point) => point.label)).toEqual(
+        allTime.active.points.map((point) => point.label),
+      );
     });
 
     test("buckets login activity per period", async () => {
