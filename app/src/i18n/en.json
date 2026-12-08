@@ -65,7 +65,7 @@
     "mcp-token-expiry-90d": "Valid for 90 days",
     "mcp-token-expiry-365d": "Valid for 1 year"
   },
-  "achter": "Eight",
+  "achter": "Eight | Eights",
   "alle-auswaehlen": "Select all",
   "anmelden": "Log in",
   "app-install": {

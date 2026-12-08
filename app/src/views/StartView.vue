@@ -196,7 +196,7 @@
                       </p>
                       <p class="mb-0 counts">
                         {{ Math.floor(choreo.counts / 8) }}
-                        {{ $t("achter") }}
+                        {{ $t("achter", Math.floor(choreo.counts / 8)) }}
                         {{
                           choreo.counts % 8 > 0 ? `+ ${choreo.counts % 8}` : ""
                         }}
