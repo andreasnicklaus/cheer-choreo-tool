@@ -7,9 +7,25 @@
     scrollable
     @ok="create"
   >
-    <p class="text-muted">
+    <p v-if="team" class="text-muted">
       {{ $t("modals.create-season.team-team-name", [team?.name]) }}
     </p>
+    <BFormGroup
+      v-else
+      :label="$t('team', 1)"
+      label-class="label-with-colon"
+      :state="teamIsValid"
+      :invalid-feedback="teamStateFeedback"
+    >
+      <BFormSelect
+        v-model="teamId"
+        data-testid="team-select"
+        :state="teamIsValid"
+        required
+        :options="teams.map((t) => ({ value: t.id, text: t.name }))"
+        :placeholder="$t('teamView.waehle-ein-team')"
+      />
+    </BFormGroup>
     <BTabs fill :index="tabIndex" @update:index="(i) => (tabIndex = i)">
       <BTab
         :title="$t('modals.create-season.regulaere-season')"
@@ -147,21 +163,24 @@ import type { Team, Season } from "@/types";
  * @vue-data {Number} tabIndex=0
  * @vue-data {String|null} newSeasonName=null
  * @vue-data {Number|null} newSeasonYear=null
- * @vue-data {Array} seasons
  * @vue-data {Number|null} seasonId=null
  * @vue-data {Number|null} teamId=null
- * @vue-data {Array} seasonsToCopy
  * @vue-data {Number|null} seasonToCopyMembersFromId=null
  * @vue-data {Array} newSeasonMemberIds
  * @vue-data {String|null} selectedOwnerId=null
+ * @vue-data {Array} allSeasons - All seasons of the club, before team filtering
  *
  * @vue-prop {Array} teams
  *
  * @vue-computed {Object} team
+ * @vue-computed {Array} seasons - Seasons the selected team is not part of yet
+ * @vue-computed {Array} seasonsToCopy - Seasons the selected team is already part of
  * @vue-computed {Array} seasonSelectOptions
  * @vue-computed {Array} seasonToCopySelectOptions
  * @vue-computed {Array} newMemberOptions
  * @vue-computed {Boolean} inputIsValid
+ * @vue-computed {Boolean} teamIsValid
+ * @vue-computed {String|undefined} teamStateFeedback
  * @vue-computed {Boolean} seasonIsValid
  * @vue-computed {String|null} seasonStateFeedback
  * @vue-computed {Boolean} newSeasonIsValid
@@ -204,10 +223,9 @@ export default defineComponent({
     tabIndex: 0,
     newSeasonName: undefined as string | undefined,
     newSeasonYear: undefined as string | number | undefined,
-    seasons: [] as Season[],
+    allSeasons: [] as Season[],
     seasonId: undefined as string | undefined,
-    teamId: undefined as string | number | undefined,
-    seasonsToCopy: [] as Season[],
+    teamId: undefined as string | undefined,
     seasonToCopyMembersFromId: undefined as string | undefined,
     newSeasonMemberIds: [] as string[],
     selectedOwnerId: undefined as string | undefined,
@@ -215,6 +233,23 @@ export default defineComponent({
   computed: {
     team() {
       return this.teams.find((t) => t.id == this.teamId);
+    },
+    teamIsValid() {
+      return this.teams.some((t) => t.id == this.teamId);
+    },
+    teamStateFeedback() {
+      if (!this.teamIsValid) return this.$t("erforderlich");
+      return undefined;
+    },
+    seasons() {
+      const teamSeasonIds =
+        this.team?.SeasonTeams.map((st) => st.Season?.id) ?? [];
+      return this.allSeasons.filter((s) => !teamSeasonIds.includes(s.id));
+    },
+    seasonsToCopy() {
+      const teamSeasonIds =
+        this.team?.SeasonTeams.map((st) => st.Season?.id) ?? [];
+      return this.allSeasons.filter((s) => teamSeasonIds.includes(s.id));
     },
     seasonSelectOptions() {
       const years = Array.from(new Set(this.seasons.map((s) => s.year)));
@@ -256,6 +291,7 @@ export default defineComponent({
     },
     inputIsValid() {
       return (
+        this.teamIsValid &&
         (this.tabIndex == 0 ? this.seasonIsValid : this.newSeasonIsValid) &&
         (!this.seasonToCopyMembersFromId || this.newSeasonMemberIds.length > 0)
       );
@@ -366,13 +402,29 @@ export default defineComponent({
       return undefined;
     },
   },
+  watch: {
+    /**
+     * Season availability depends on the team, so reset everything
+     * that was picked for the previous team.
+     */
+    teamId() {
+      this.seasonId = this.seasons[0]?.id ?? undefined;
+      this.seasonToCopyMembersFromId = undefined;
+      this.newSeasonMemberIds = [];
+    },
+  },
   mounted() {
     this.load();
   },
   methods: {
-    open(teamId: string | number) {
+    /**
+     * Open the modal.
+     * @param {string} [teamId] - Team to preselect. Without a team the modal
+     * shows a team select instead.
+     */
+    open(teamId?: string) {
       this.reset();
-      this.teamId = teamId;
+      this.teamId = teamId || undefined;
       if (this.$store.state.me?.id) {
         this.selectedOwnerId = this.$store.state.me?.id;
       }
@@ -382,18 +434,8 @@ export default defineComponent({
       });
     },
     load() {
-      if (!this.teamId) return;
       SeasonService.getAll().then((seasons) => {
-        this.seasons = seasons.filter(
-          (s) =>
-            !this.team?.SeasonTeams.map((st) => st.Season?.id).includes(s.id)
-        );
-        this.seasonsToCopy = seasons.filter((s) =>
-          this.team?.SeasonTeams.map((st) => st.Season?.id).includes(s.id)
-        );
-        this.seasonToCopyMembersFromId = undefined;
-        this.newSeasonMemberIds = [];
-
+        this.allSeasons = seasons;
         if (this.seasons.length > 0)
           this.seasonId = this.seasons[0]?.id ?? undefined;
       });
@@ -406,8 +448,7 @@ export default defineComponent({
       this.teamId = undefined;
       this.seasonToCopyMembersFromId = undefined;
       this.newSeasonMemberIds = [];
-      this.seasons = [];
-      this.seasonsToCopy = [];
+      this.allSeasons = [];
       this.selectedOwnerId = undefined;
     },
     create() {
