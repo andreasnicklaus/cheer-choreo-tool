@@ -962,19 +962,14 @@
   "start": {
     "aktiver-verein": "Aktiver Verein",
     "choreo-hinzufuegen": "Choreo hinzufügen",
-    "filter": "Filter",
-    "filtere-die-choreo-nach-ihrer-laenge": "Filtere die Choreo nach ihrer Länge",
-    "filtere-die-choreos-nach-season": "Filtere die Choreos nach Season",
-    "filtere-die-choreos-nach-teams": "Filtere die Choreos nach Teams",
     "hier-kannst-du-noch-nichts-finden": "Hier kannst du noch nichts finden...",
-    "max-laenge": "Max. Länge",
-    "min-laenge": "Min. Länge",
+    "keine-treffer": "Für deine Suche \"{searchTerm}\" gibt es keine Ergebnisse",
     "noch-kein-team-angelegt": "Du hast aktuell hier nichts zu sehen, weil du noch keine Teams angelegt hast.",
     "pdf-erstellen": "PDF erstellen",
     "saison-anfangen": "Saison anfangen",
-    "suche-nach-einem-team-oder-einer-choreo": "Suche nach einem Team oder einer Choreo",
     "team-hinzufuegen": "Team hinzufügen",
-    "video-erstellen": "Video erstellen"
+    "video-erstellen": "Video erstellen",
+    "title": "Deine Choreos"
   },
   "suchen": "Suchen",
   "team": "Team | Teams",
