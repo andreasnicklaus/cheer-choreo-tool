@@ -194,25 +194,29 @@ class DashboardService {
     const where = range.since
       ? { createdAt: { [Op.gte]: range.since } }
       : undefined;
-    const [choreoDates, userDates, memberDates, teamDates, logins, feedbackRows] =
-      await Promise.all([
-        this.fetchDates(Choreo, range.since),
-        this.fetchDates(User, range.since),
-        this.fetchDates(Member, range.since),
-        this.fetchDates(Team, range.since),
-        LoginHistory.findAll({
-          attributes: ["UserId", "createdAt"],
-          where,
-          raw: true,
-        }) as unknown as Promise<
-          { UserId: string; createdAt: Date | string }[]
-        >,
-        Feedback.findAll({
-          attributes: ["stars", "createdAt"],
-          where,
-          raw: true,
-        }) as unknown as Promise<{ stars: number; createdAt: Date | string }[]>,
-      ]);
+    const [
+      choreoDates,
+      userDates,
+      memberDates,
+      teamDates,
+      logins,
+      feedbackRows,
+    ] = await Promise.all([
+      this.fetchDates(Choreo, range.since),
+      this.fetchDates(User, range.since),
+      this.fetchDates(Member, range.since),
+      this.fetchDates(Team, range.since),
+      LoginHistory.findAll({
+        attributes: ["UserId", "createdAt"],
+        where,
+        raw: true,
+      }) as unknown as Promise<{ UserId: string; createdAt: Date | string }[]>,
+      Feedback.findAll({
+        attributes: ["stars", "createdAt"],
+        where,
+        raw: true,
+      }) as unknown as Promise<{ stars: number; createdAt: Date | string }[]>,
+    ]);
 
     const loginDates = logins.map((row) => new Date(row.createdAt));
     const feedbackDates = feedbackRows.map((row) => new Date(row.createdAt));

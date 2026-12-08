@@ -65,7 +65,7 @@
     "mcp-token-expiry-90d": "Valid for 90 days",
     "mcp-token-expiry-365d": "Valid for 1 year"
   },
-  "achter": "Eight",
+  "achter": "Eight | Eights",
   "alle-auswaehlen": "Select all",
   "anmelden": "Log in",
   "app-install": {
@@ -962,19 +962,14 @@
   "start": {
     "aktiver-verein": "Active club",
     "choreo-hinzufuegen": "Add choreo",
-    "filter": "Filter",
-    "filtere-die-choreo-nach-ihrer-laenge": "Filter the choreo by length",
-    "filtere-die-choreos-nach-season": "Filter the choreos by season",
-    "filtere-die-choreos-nach-teams": "Filter the choreos by teams",
     "hier-kannst-du-noch-nichts-finden": "You can't find anything here yet...",
-    "max-laenge": "Max. Length",
-    "min-laenge": "Min. Length",
+    "keine-treffer": "There are no results for your search \"{searchTerm}\"",
     "noch-kein-team-angelegt": "You currently have nothing to see here because you have not yet created any teams.",
     "pdf-erstellen": "Create PDF",
     "saison-anfangen": "Start season",
-    "suche-nach-einem-team-oder-einer-choreo": "Search for a team or a choreo",
     "team-hinzufuegen": "Add team",
-    "video-erstellen": "Create video"
+    "video-erstellen": "Create video",
+    "title": "Your choreos"
   },
   "suchen": "Search",
   "team": "Team | Teams",
