@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.9",
+  "version": "1.2.10",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -42,7 +42,7 @@
     "bootstrap": "5.3.9",
     "bootstrap-icons": "1.13.2",
     "bootstrap-vue-next": "1.4.0",
-    "fuse.js": "^7.5.0",
+    "fuse.js": "7.5.0",
     "gsap": "3.15.1",
     "javascript-time-ago": "2.6.4",
     "js-cookie": "3.0.8",
