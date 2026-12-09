@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -106,7 +106,7 @@
   "overrides": {
     "node-sass": "npm:sass@1.108.2",
     "jspdf": "4.2.1",
-    "dompurify": "3.5.0",
+    "dompurify": "3.5.1",
     "esbuild": "0.28.2"
   }
 }
