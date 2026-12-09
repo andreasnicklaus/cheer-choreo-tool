@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -66,7 +66,7 @@
     "@playwright/test": "1.65.2",
     "@types/js-cookie": "3.0.6",
     "@types/node": "26.6.11",
-    "@vitejs/plugin-vue": "6.1.0",
+    "@vitejs/plugin-vue": "6.1.1",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
     "@vue/compiler-sfc": "3.5.46",
