@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.14",
+  "version": "1.2.15",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -37,7 +37,7 @@
     "@sloplint/cli": "0.3.0",
     "@unhead/vue": "3.5.5",
     "@vueuse/core": "15.1.0",
-    "axios": "1.21.1",
+    "axios": "1.22.0",
     "axios-cache-interceptor": "1.13.0",
     "bootstrap": "5.3.9",
     "bootstrap-icons": "1.13.2",
