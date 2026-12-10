@@ -9,9 +9,7 @@ export default class DatenschutzPage extends TestPage {
   }
 
   iCheckTitle() {
-    return expect(this.page).toHaveTitle(
-      "Data protection - Choreo Planner | The best free online tool for choreo sport"
-    );
+    return expect(this.page).toHaveTitle("Data protection | Choreo Planner");
   }
 
   iCheckSectionHeading(heading: string) {

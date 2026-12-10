@@ -9,9 +9,7 @@ export default class ImpressumPage extends TestPage {
   }
 
   iCheckTitle() {
-    return expect(this.page).toHaveTitle(
-      "Imprint - Choreo Planner | The best free online tool for choreo sport"
-    );
+    return expect(this.page).toHaveTitle("Imprint | Choreo Planner");
   }
 
   iCheckSectionHeading(heading: string) {

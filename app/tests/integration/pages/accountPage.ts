@@ -13,7 +13,7 @@ export default class AccountPage extends TestPage {
 
   iCheckTitle() {
     return expect(this.page).toHaveTitle(
-      "Account - Choreo Planner | The best free online tool for choreo sport"
+      "Account - Choreo Planner | Free Cheer and Dance Choreography Planner"
     );
   }
 

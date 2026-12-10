@@ -12,7 +12,7 @@ export default class VideoPage extends TestPage {
 
   iCheckTitle() {
     return expect(this.page).toHaveTitle(
-      `${defaultChoreos[0].name} - Video - Choreo Planner | The best free online tool for choreo sport`
+      `${defaultChoreos[0].name} - Video | Choreo Planner`
     );
   }
 

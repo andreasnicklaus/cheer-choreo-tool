@@ -9,9 +9,7 @@ export default class HelpPage extends TestPage {
   }
 
   iCheckTitle() {
-    return expect(this.page).toHaveTitle(
-      "Help - Choreo Planner | The best free online tool for choreo sport"
-    );
+    return expect(this.page).toHaveTitle("Help | Choreo Planner");
   }
 
   async iCheckQuestionsAndAnswers() {
