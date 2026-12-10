@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.15",
+  "version": "1.2.16",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -111,7 +111,7 @@
     "markdown-it": "14.3.3",
     "linkify-it": "5.0.2",
     "html2pdf.js": "0.14.0",
-    "glob": "14.0.9",
+    "glob": "15.0.0",
     "minimatch": "11.0.12"
   }
 }
