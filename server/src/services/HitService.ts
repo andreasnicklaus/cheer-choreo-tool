@@ -27,7 +27,7 @@ class HitService {
    * @param {string} name - The Hit's name.
    * @param {number} count - The count value.
    * @param {UUID} ChoreoId - The choreography ID.
-   * @param {Array<string>} [memberIds=[]] - Array of member IDs.
+   * @param {Array<string>} [MemberIds=[]] - Array of member IDs.
    * @param {UUID} actingUserId - The acting user's UUID.
    * @returns {Promise<Hit>} The found or created Hit.
    */
@@ -107,7 +107,7 @@ class HitService {
    * @param {string} name - The Hit's name.
    * @param {number} count - The count value.
    * @param {UUID} ChoreoId - The choreography ID.
-   * @param {Array<string>} [memberIds=[]] - Array of member IDs.
+   * @param {Array<string>} [MemberIds=[]] - Array of member IDs.
    * @param {UUID} ownerId - The owner's UUID.
    * @param {UUID} actingUserId - The acting user's UUID.
    * @returns {Promise<Hit>} The created Hit with members.
@@ -116,7 +116,7 @@ class HitService {
     name: string,
     count: number,
     ChoreoId: string,
-    memberIds: Array<string> = [],
+    MemberIds: Array<string> = [],
     actingUserId: string,
     isAdmin = false,
   ) {
@@ -125,7 +125,7 @@ class HitService {
         name,
         count,
         ChoreoId,
-        memberIds,
+        MemberIds,
         actingUserId,
         isAdmin,
       })}`,
@@ -152,7 +152,7 @@ class HitService {
       creatorId: actingUserId,
       updaterId: actingUserId,
     }).then(async (hit: Hit) => {
-      if (memberIds.length > 0) await hit.setMembers(memberIds);
+      if (MemberIds.length > 0) await hit.setMembers(MemberIds);
       await ChoreoService.update(hit.ChoreoId, {}, actingUserId, isAdmin);
       return Hit.findByPk(hit.id, { include: "Members" });
     });
@@ -163,7 +163,7 @@ class HitService {
    * @param {string} name - The Hit's name.
    * @param {number} count - The count value.
    * @param {UUID} ChoreoId - The choreography ID.
-   * @param {Array<string>} [memberIds=[]] - Array of member IDs.
+   * @param {Array<string>} [MemberIds=[]] - Array of member IDs.
    * @param {UUID} ownerId - The owner's UUID.
    * @param {UUID} actingUserId - The acting user's UUID.
    * @returns {Promise<Hit>} The found or created Hit.
@@ -172,7 +172,7 @@ class HitService {
     name: string,
     count: number,
     ChoreoId: string,
-    memberIds: Array<string> = [],
+    MemberIds: Array<string> = [],
     actingUserId: string,
     isAdmin = false,
   ) {
@@ -181,7 +181,7 @@ class HitService {
         name,
         count,
         ChoreoId,
-        memberIds,
+        MemberIds,
         actingUserId,
         isAdmin,
       })}`,
@@ -211,7 +211,7 @@ class HitService {
         updaterId: actingUserId,
       },
     });
-    await hit.setMembers(memberIds);
+    await hit.setMembers(MemberIds);
     return hit;
   }
 
@@ -224,15 +224,16 @@ class HitService {
    */
   async update(
     id: string,
-    data: { id?: string; name?: string; memberIds?: Array<string> },
+    data: { id?: string; name?: string; MemberIds?: Array<string> },
     actingUserId: string,
     isAdmin = false,
   ) {
+    console.log(data);
     logger.debug(
       `HitService update ${JSON.stringify({ id, data, actingUserId, isAdmin })}`,
     );
 
-    const hit = await Hit.findByPk(id);
+    let hit = await Hit.findByPk(id);
     if (!hit) {
       throw new NotFoundError(`No hit found with ID ${id} when updating`);
     }
@@ -244,8 +245,15 @@ class HitService {
       updaterId: actingUserId,
     });
     await hit.save();
-    if (data.memberIds) await hit.setMembers(data.memberIds);
+    if (data.MemberIds) {
+      const result = await hit.setMembers(data.MemberIds);
+      console.log("🚀 ~ HitService ~ update ~ result:", result);
+      const members = await hit.getMembers();
+      console.log("🚀 ~ HitService ~ update ~ members:", members);
+    }
     await ChoreoService.update(hit.ChoreoId, {}, actingUserId, isAdmin);
+    hit = await this.findById(id, actingUserId, isAdmin);
+    // console.log(hit);
     return hit;
   }
 
@@ -272,7 +280,7 @@ class HitService {
   }
 
   async bulkCreate(
-    hits: Array<{ name: string; count: number; memberIds?: string[] }>,
+    hits: Array<{ name: string; count: number; MemberIds?: string[] }>,
     ChoreoId: string,
     actingUserId: string,
     isAdmin = false,
@@ -294,7 +302,7 @@ class HitService {
     await checkWriteAccess(ownerId, actingUserId, isAdmin);
 
     const createdHits: Hit[] = [];
-    for (const { name, count, memberIds = [] } of hits) {
+    for (const { name, count, MemberIds = [] } of hits) {
       const [hit, _created] = await Hit.findOrCreate({
         where: { name, count, ChoreoId, UserId: ownerId },
         defaults: {
@@ -306,7 +314,7 @@ class HitService {
           updaterId: actingUserId,
         },
       });
-      if (memberIds.length > 0) await hit.setMembers(memberIds);
+      if (MemberIds.length > 0) await hit.setMembers(MemberIds);
       createdHits.push(hit);
     }
 
@@ -324,7 +332,7 @@ class HitService {
     name: string,
     count: number,
     ChoreoId: string,
-    memberIds: Array<string> = [],
+    MemberIds: Array<string> = [],
     actingUserId: string,
     isAdmin = false,
   ) {
@@ -333,7 +341,7 @@ class HitService {
         name,
         count,
         ChoreoId,
-        memberIds,
+        MemberIds,
         actingUserId,
         isAdmin,
       })}`,
@@ -357,7 +365,7 @@ class HitService {
       },
     });
 
-    if (memberIds.length > 0) await hit.setMembers(memberIds);
+    if (MemberIds.length > 0) await hit.setMembers(MemberIds);
 
     await Choreo.update(
       { updaterId: actingUserId },
@@ -372,7 +380,7 @@ class HitService {
    * Avoids loading the full choreography object graph.
    */
   async mcpBulkCreate(
-    hits: Array<{ name: string; count: number; memberIds?: string[] }>,
+    hits: Array<{ name: string; count: number; MemberIds?: string[] }>,
     ChoreoId: string,
     actingUserId: string,
     isAdmin = false,
@@ -401,7 +409,7 @@ class HitService {
     const createdHits: Hit[] = [];
 
     // findOrCreate per hit - handles duplicates and existing hits correctly
-    for (const { name, count, memberIds = [] } of hits) {
+    for (const { name, count, MemberIds = [] } of hits) {
       const [hit] = await Hit.findOrCreate({
         where: { name, count, ChoreoId, UserId: choreo.UserId },
         defaults: {
@@ -413,7 +421,7 @@ class HitService {
           updaterId: actingUserId,
         },
       });
-      for (const memberId of memberIds) {
+      for (const memberId of MemberIds) {
         const now = new Date();
         membershipRows.push({
           HitId: hit.id,

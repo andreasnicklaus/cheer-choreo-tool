@@ -383,9 +383,9 @@ describe("MCP tools", () => {
       );
     });
 
-    test("passes memberIds when provided", async () => {
+    test("passes MemberIds when provided", async () => {
       await toolCallbacks.create_season_team.handler(
-        { teamId: "team-1", seasonId: "season-1", memberIds: ["m1", "m2"] },
+        { teamId: "team-1", seasonId: "season-1", MemberIds: ["m1", "m2"] },
         makeExtra(),
       );
       expect(SeasonTeamService.create).toHaveBeenCalledWith(
@@ -559,7 +559,7 @@ describe("MCP tools", () => {
   describe("create_hit", () => {
     test("calls HitService.mcpCreate with all params", async () => {
       await toolCallbacks.create_hit.handler(
-        { name: "Hit 1", count: 0, choreoId: "choreo-1", memberIds: ["m1"] },
+        { name: "Hit 1", count: 0, choreoId: "choreo-1", MemberIds: ["m1"] },
         makeExtra(),
       );
       expect(HitService.mcpCreate).toHaveBeenCalledWith(
@@ -572,7 +572,7 @@ describe("MCP tools", () => {
       );
     });
 
-    test("defaults memberIds to empty array", async () => {
+    test("defaults MemberIds to empty array", async () => {
       await toolCallbacks.create_hit.handler(
         { name: "Hit 1", count: 0, choreoId: "choreo-1" },
         makeExtra(),
@@ -594,7 +594,7 @@ describe("MCP tools", () => {
         {
           choreoId: "choreo-1",
           hits: [
-            { name: "Hit 1", count: 0, memberIds: ["m1"] },
+            { name: "Hit 1", count: 0, MemberIds: ["m1"] },
             { name: "Hit 2", count: 4 },
           ],
         },
@@ -602,7 +602,7 @@ describe("MCP tools", () => {
       );
       expect(HitService.mcpBulkCreate).toHaveBeenCalledWith(
         [
-          { name: "Hit 1", count: 0, memberIds: ["m1"] },
+          { name: "Hit 1", count: 0, MemberIds: ["m1"] },
           { name: "Hit 2", count: 4 },
         ],
         "choreo-1",
@@ -626,14 +626,14 @@ describe("MCP tools", () => {
       );
     });
 
-    test("includes memberIds when provided", async () => {
+    test("includes MemberIds when provided", async () => {
       await toolCallbacks.update_hit.handler(
-        { id: "hit-1", memberIds: ["m1", "m2"] },
+        { id: "hit-1", MemberIds: ["m1", "m2"] },
         makeExtra(),
       );
       expect(HitService.update).toHaveBeenCalledWith(
         "hit-1",
-        { memberIds: ["m1", "m2"] },
+        { MemberIds: ["m1", "m2"] },
         "user-123",
         false,
       );

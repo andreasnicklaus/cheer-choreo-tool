@@ -294,7 +294,7 @@ describe("HitService", () => {
       expect(hit1!.id).toBe(hit2!.id);
     });
 
-    test("creates hit with memberIds", async () => {
+    test("creates hit with MemberIds", async () => {
       const { default: Member } = require("@/db/models/member");
       const member = await Member.create({
         name: "TestMember",
@@ -381,7 +381,7 @@ describe("HitService", () => {
       expect(result[0].id).toBe(result[1].id);
     });
 
-    test("creates hits with memberIds", async () => {
+    test("creates hits with MemberIds", async () => {
       const { default: Member } = require("@/db/models/member");
       const member = await Member.create({
         name: "BulkMember",
@@ -394,7 +394,7 @@ describe("HitService", () => {
         UserId: user.id,
       });
       const hits = [
-        { name: "BulkWithMember", count: 1, memberIds: [member.id] },
+        { name: "BulkWithMember", count: 1, MemberIds: [member.id] },
       ];
       const result = await HitService.mcpBulkCreate(hits, choreo.id, user.id);
       expect(result.length).toBe(1);
