@@ -61,3 +61,7 @@
 - **TEST-003** Emoji-decorated README headings and bullets. Plain headings.
 - **TEST-004** Focused or skipped test committed. Remove `.only` before committing.
 <!-- sloplint:end -->
+
+## Changelog maintenance
+
+- When a notable user- or integrator-facing change ships, update its current minor-version section in `CHANGELOG.md` under `Added`, `Changed`, or `Fixed`, citing the PR when available. Omit dependency-only patch updates and do not add an Unreleased section.
