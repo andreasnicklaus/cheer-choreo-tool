@@ -1,14 +1,47 @@
 import fs from "fs/promises";
 import path from "path";
+import { execFileSync } from "node:child_process";
 import {
   routeSlugs,
   allSlugs,
   canonicalSlug,
   defaultLocale as defaultRouteLocale,
 } from "../src/router/routeSlugs.js";
+import unlocalizedRoutes from "../src/router/unlocalized-routes.mjs";
 
 const DIST_DIR = path.join(process.cwd(), "dist");
 const HOSTNAME = "https://www.choreo-planer.de";
+const REPO_ROOT = path.resolve(process.cwd(), "..");
+const VIEW_BY_ROUTE = {
+  About: "AboutView.vue",
+  Contact: "ContactView.vue",
+  Datenschutz: "DatenschutzView.vue",
+  Help: "HelpView.vue",
+  Home: "HomeView.vue",
+  Impressum: "ImpressumView.vue",
+  Login: "LoginView.vue",
+  Pricing: "PricingView.vue",
+};
+
+function latestCommitDate(paths) {
+  try {
+    const date = execFileSync(
+      "git",
+      ["log", "-1", "--format=%cs", "--", ...paths],
+      { cwd: REPO_ROOT, encoding: "utf8" }
+    ).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+  } catch (error) {
+    console.warn(
+      `Could not read git history for sitemap lastmod: ${error.message}`
+    );
+    return null;
+  }
+}
+
+function latestDate(...dates) {
+  return dates.filter(Boolean).sort().at(-1) ?? null;
+}
 
 async function walk(dir) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -44,21 +77,18 @@ async function main() {
 
   const files = await walk(DIST_DIR);
 
-  // build entries with route, file and per-file lastmod
-  const entries = (
-    await Promise.all(
-      files.map(async (f) => {
-        const route = toRoute(DIST_DIR, f);
-        if (!route) return null;
-        try {
-          const st = await fs.stat(f);
-          return { route, file: f, lastmod: st.mtime.toISOString() };
-        } catch (e) {
-          return { route, file: f, lastmod: new Date().toISOString() };
-        }
-      })
-    )
-  ).filter(Boolean);
+  // Use source-control dates rather than build output timestamps. Shared app
+  // changes can affect every route; each view's own history captures its copy.
+  const sharedLastmod = latestCommitDate(["app", ":(exclude)app/src/views/**"]);
+  const viewLastmodByRoute = Object.fromEntries(
+    Object.entries(VIEW_BY_ROUTE).map(([routeKey, view]) => [
+      routeKey,
+      latestCommitDate([`app/src/views/${view}`]),
+    ])
+  );
+  const entries = files
+    .map((file) => ({ route: toRoute(DIST_DIR, file), file }))
+    .filter((entry) => entry.route);
 
   // detect locale prefixes (two-letter lowercase) from routes
   const localeSet = new Set();
@@ -72,6 +102,10 @@ async function main() {
     : locales.includes("en")
       ? "en"
       : locales[0] || null;
+
+  // The unprefixed default-language homepage is canonical; /de/ is only an
+  // alternate entry point and is therefore omitted from the sitemap.
+  const defaultHomeRoute = `/${defaultLocale}/`;
 
   // Build a reverse map slug -> route key per locale so that localized slug
   // variants (e.g. /de/preise and /en/pricing) are grouped together for
@@ -92,10 +126,23 @@ async function main() {
       }
     }
   }
+  for (const route of unlocalizedRoutes) {
+    const aliases = Array.isArray(route.alias)
+      ? route.alias
+      : route.alias
+        ? [route.alias]
+        : [];
+    for (const locale of locales) {
+      for (const alias of aliases) {
+        slugToKey[locale][alias.replace(/^\/+/, "")] = route.name;
+      }
+    }
+  }
 
   // group by route key (localized-slug aware)
   const groups = new Map();
   for (const e of entries) {
+    if (e.route === defaultHomeRoute) continue;
     // Exclude generated docs from the sitemap entirely.
     if (e.route === "/docs/" || e.route.startsWith("/docs/")) continue;
     const segs = e.route.split("/").filter(Boolean);
@@ -107,8 +154,8 @@ async function main() {
       locale = segs[0];
       slug = segs.slice(1).join("/");
     } else {
-      // Root ("/") is the x-default only, not a "de" alternate.
-      locale = segs.length === 0 ? null : defaultLocale;
+      // The unprefixed root is the canonical default-language homepage.
+      locale = defaultLocale;
       slug = segs.join("/");
     }
     const routeKey =
@@ -125,12 +172,12 @@ async function main() {
       if (canonical !== null && canonical !== slug) continue;
     }
     if (!groups.has(routeKey)) groups.set(routeKey, []);
-    groups.get(routeKey).push({ route: e.route, lastmod: e.lastmod, locale });
+    groups.get(routeKey).push({
+      route: e.route,
+      lastmod: latestDate(sharedLastmod, viewLastmodByRoute[routeKey]),
+      locale,
+    });
   }
-
-  // defaults
-  const DEFAULT_CHANGEFREQ = "daily";
-  const DEFAULT_PRIORITY = "0.5";
 
   // build urlset entries with hreflang alternates
   const urlEntries = [];
@@ -139,14 +186,6 @@ async function main() {
     for (const v of variants) {
       const loc = `${HOSTNAME}${v.route}`;
       const lastmod = v.lastmod;
-      const alternates = variants
-        .map((a) => {
-          const href = `${HOSTNAME}${a.route}`;
-          const hreflang = a.locale || "x-default";
-          // prefer explicit locale; x-default will be added below
-          return { hreflang: a.locale || null, href };
-        })
-        .filter(Boolean);
 
       // x-default points to default locale variant if available, otherwise to first variant
       let xDefaultHref = `${HOSTNAME}${variants[0].route}`;
@@ -168,7 +207,8 @@ async function main() {
         )
         .join("\n");
 
-      const urlXml = `  <url>\n    <loc>${loc}</loc>\n${alternateLinks}\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${DEFAULT_CHANGEFREQ}</changefreq>\n    <priority>${DEFAULT_PRIORITY}</priority>\n  </url>`;
+      const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : "";
+      const urlXml = `  <url>\n    <loc>${loc}</loc>\n${alternateLinks}${lastmodTag}\n  </url>`;
       urlEntries.push(urlXml);
     }
   }

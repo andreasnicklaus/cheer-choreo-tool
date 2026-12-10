@@ -64,6 +64,18 @@
       "tags": ["position", "lineup"]
     },
     {
+      "id": "lineup-service",
+      "name": "Lineup management",
+      "description": "Manage lineups that group member positions for a choreography.",
+      "tags": ["lineup", "positions", "counts"]
+    },
+    {
+      "id": "season-team-service",
+      "name": "Season-team assignments",
+      "description": "Manage assignments between seasons and teams.",
+      "tags": ["season", "team"]
+    },
+    {
       "id": "season-service",
       "name": "Season management",
       "description": "Manage seasons and season-team assignments.",

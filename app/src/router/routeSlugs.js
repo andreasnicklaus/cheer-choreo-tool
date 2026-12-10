@@ -28,6 +28,7 @@ export const defaultLocale = supportedLocales[0];
 /** @type {RouteSlugsMap} */
 export const routeSlugs = {
   Home: { de: "", en: "" },
+  Login: { de: "login", en: "login" },
   Pricing: { de: "preise", en: "pricing" },
   About: { de: "ueber-uns", en: "about" },
   Help: { de: "hilfe", en: "help" },
@@ -47,6 +48,13 @@ export function canonicalSlug(routeKey, locale) {
     Object.values(slugs).find((s) => s !== undefined) ??
     null
   );
+}
+
+export function canonicalPath(routeKey, locale) {
+  const slug = canonicalSlug(routeKey, locale);
+  if (slug === null) return null;
+  if (routeKey === "Home" && locale === defaultLocale) return "/";
+  return slug ? `/${locale}/${slug}/` : `/${locale}/`;
 }
 
 // All distinct slugs for a route key (used to build the alias list).

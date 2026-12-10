@@ -47,6 +47,8 @@
         "club-service",
         "member-service",
         "position-service",
+        "lineup-service",
+        "season-service",
         "season-team-service"
       ],
       "tags": ["mcp", "model-context-protocol", "agent", "choreography", "jwt"],

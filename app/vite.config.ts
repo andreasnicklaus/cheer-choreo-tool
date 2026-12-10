@@ -98,7 +98,7 @@ export default defineConfig({
       workbox: {
         importScripts: ["/legacy-sw-cleanup.js"],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest,txt,md}"],
-        globIgnores: ["**/Willkommen.png", "legacy-sw-cleanup.js"],
+        globIgnores: ["**/Willkommen.jpg", "legacy-sw-cleanup.js"],
         navigateFallbackDenylist: [
           /^\/llms\.txt$/,
           /^\/robots\.txt$/,
