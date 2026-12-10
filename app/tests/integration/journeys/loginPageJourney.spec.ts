@@ -53,7 +53,7 @@ test.describe("Not yet logged in", () => {
     await mockRegistrationRequest(loginPage.page);
     const redirectUrl = `/en/choreo/${defaultChoreos[0].id}`;
     await loginPage.page.goto(
-      `/login?redirectUrl=${encodeURIComponent(redirectUrl)}`
+      `/en/login?redirectUrl=${encodeURIComponent(redirectUrl)}`
     );
     await loginPage.iSwitchToRegistration();
     await loginPage.iInputUserName("newUserName");
@@ -82,7 +82,7 @@ test.describe("Not yet logged in", () => {
     await mockLoginRequest(loginPage.page);
     const redirectUrl = `/en/choreo/${defaultChoreos[0].id}`;
     await loginPage.page.goto(
-      `/login?redirectUrl=${encodeURIComponent(redirectUrl)}`
+      `/en/login?redirectUrl=${encodeURIComponent(redirectUrl)}`
     );
     await loginPage.iInputUserName("newUserName");
     await loginPage.iInputPassword("newPassword", "Log in");
@@ -100,7 +100,7 @@ test.describe("Already logged in", () => {
   });
 
   test("should go to the redirect URL if already logged in", async () => {
-    await loginPage.page.goto("/login?redirectUrl=/en/hilfe");
+    await loginPage.page.goto("/en/login?redirectUrl=/en/hilfe");
     await loginPage.iCheckRedirectionToPage("/en/help");
   });
 });
@@ -183,7 +183,7 @@ test.describe("SSO login", () => {
   test("should redirect to the start page on SSO", async () => {
     await mockSsoLoginRequest(loginPage.page);
     await loginPage.page.goto(
-      "/login?sso=5514a6f3-f327-498c-a352-96afef974ebe"
+      "/en/login?sso=5514a6f3-f327-498c-a352-96afef974ebe"
     );
     await loginPage.iCheckRedirectionToPage();
   });
