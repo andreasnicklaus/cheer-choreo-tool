@@ -15,6 +15,7 @@
 ### Fixed
 
 - Corrected team badge colors and added the plural translation for "Eight" (#672).
+- Added targeted overrides for vulnerable transitive dependencies to address security advisories (#696).
 
 ## 1.1 - 2026-11-06
 
