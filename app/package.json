@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.13",
+  "version": "1.2.15",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -38,7 +38,7 @@
     "@sloplint/cli": "0.3.0",
     "@unhead/vue": "3.5.5",
     "@vueuse/core": "15.1.0",
-    "axios": "1.21.1",
+    "axios": "1.22.0",
     "axios-cache-interceptor": "1.13.0",
     "bootstrap": "5.3.9",
     "bootstrap-icons": "1.13.2",
@@ -82,12 +82,11 @@
     "jsdoc": "4.0.5",
     "jsdoc-vuejs": "4.0.0",
     "jsdom": "31.0.1",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "puppeteer": "26.0.0",
     "sass": "1.108.2",
     "sass-embedded": "1.108.2",
     "serve": "14.2.8",
-    "sitemap-generator": "8.5.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "unplugin-icons": "24.0.0",
@@ -108,6 +107,12 @@
     "node-sass": "npm:sass@1.108.2",
     "jspdf": "4.2.1",
     "dompurify": "3.5.1",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "sharp": "0.35.6",
+    "markdown-it": "14.3.3",
+    "linkify-it": "5.0.2",
+    "html2pdf.js": "0.14.0",
+    "glob": "14.0.9",
+    "minimatch": "11.0.12"
   }
 }
