@@ -330,7 +330,7 @@ export const toolCallbacks: Record<string, ToolDef> = {
     schema: {
       teamId: z.string().describe("The team UUID"),
       seasonId: z.string().describe("The season UUID"),
-      memberIds: z
+      MemberIds: z
         .array(z.string())
         .optional()
         .describe("Member IDs to copy into the new season team"),
@@ -341,7 +341,7 @@ export const toolCallbacks: Record<string, ToolDef> = {
         const seasonTeam = await SeasonTeamService.create(
           args.teamId,
           args.seasonId,
-          args.memberIds ?? [],
+          args.MemberIds ?? [],
           userId,
           isAdmin,
         );
@@ -601,7 +601,7 @@ export const toolCallbacks: Record<string, ToolDef> = {
         .min(0)
         .describe("Count number (0-based, must be < choreo.counts)"),
       choreoId: z.string().describe("The choreography UUID"),
-      memberIds: z
+      MemberIds: z
         .array(z.string())
         .optional()
         .describe("Member UUIDs to associate"),
@@ -613,7 +613,7 @@ export const toolCallbacks: Record<string, ToolDef> = {
           args.name,
           args.count,
           args.choreoId,
-          args.memberIds ?? [],
+          args.MemberIds ?? [],
           userId,
           isAdmin,
         );
@@ -637,7 +637,7 @@ export const toolCallbacks: Record<string, ToolDef> = {
               .int()
               .min(0)
               .describe("Count number (0-based, must be < choreo.counts)"),
-            memberIds: z
+            MemberIds: z
               .array(z.string())
               .optional()
               .describe("Member UUIDs to associate"),
@@ -669,7 +669,7 @@ export const toolCallbacks: Record<string, ToolDef> = {
         z.string().optional().describe("New hit name"),
         (val) => (val ? completeHitName(val) : ALL_HIT_PARTS),
       ),
-      memberIds: z
+      MemberIds: z
         .array(z.string())
         .optional()
         .describe("New member associations (replaces existing)"),
@@ -679,7 +679,7 @@ export const toolCallbacks: Record<string, ToolDef> = {
         const { userId, isAdmin } = getUserFromRequest(extra.authInfo);
         const data: Record<string, unknown> = {};
         if (args.name !== undefined) data.name = args.name;
-        if (args.memberIds !== undefined) data.memberIds = args.memberIds;
+        if (args.MemberIds !== undefined) data.MemberIds = args.MemberIds;
         const hit = await HitService.update(args.id, data, userId, isAdmin);
         return { content: [{ type: "text", text: JSON.stringify(hit) }] };
       } catch (error) {

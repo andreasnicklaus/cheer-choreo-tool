@@ -159,6 +159,6 @@ Every name in this table is valid. Notice how each is built from the parts above
 - **Standalone hits cannot be combined.** "Clean", "Set down", "Run", "Switch grip", "Grab", and "End" are used as-is. Do not add prefixes or suffixes to them.
 - **Hits are not formations.** A hit like "Formation 5" is not valid. Hits describe _actions_, not _where people stand_.
 - **Hits do not need a matching lineup.** A hit can exist at a count where no lineup is defined. They are independent.
-- **Associate members with hits.** When creating a hit, specify which members perform the action. If you omit `memberIds`, the hit is associated with **all** members - which is the common case.
+- **Associate members with hits.** When creating a hit, specify which members perform the action. If you omit `MemberIds`, the hit is associated with **all** members - which is the common case.
 - **Bulk creation is memory-efficient.** The `create_hits` tool uses lightweight access checks - it loads only the choreography owner for authorization, not the full choreography graph. Use it to create many hits without memory issues.
 - **Batch size limit.** The server accepts up to ~500 hits per `create_hits` call. For choreographies with many counts, batch your requests accordingly.

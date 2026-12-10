@@ -311,10 +311,10 @@ async function seed() {
               for (let hitIndex = 0; hitIndex < ch.Hits.length; hitIndex++) {
                 const h = ch.Hits[hitIndex];
                 const hit = hits[hitIndex];
-                const memberIds = h.memberIndices
+                const MemberIds = h.memberIndices
                   .map((i) => members[i]?.id)
                   .filter(Boolean);
-                for (const memberId of memberIds) {
+                for (const memberId of MemberIds) {
                   if (memberId) {
                     // Check if association already exists
                     const existingMembers = await hit.getMembers();

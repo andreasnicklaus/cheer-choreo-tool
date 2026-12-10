@@ -24,11 +24,21 @@
           </BListGroupItem>
         </template>
         <BListGroupItem
-          v-for="hit in hitsForCurrentCount"
+          v-for="(hit, i) in hitsForCurrentCount"
           :key="hit.id"
           :variant="
-            editHitId != null ? (editHitId != hit.id ? 'light' : null) : null
+            editHitId != null
+              ? editHitId != hit.id
+                ? undefined
+                : 'light'
+              : undefined
           "
+          :class="{
+            'border-0':
+              i == hitsForCurrentCount.length - 1 &&
+              lineupsForCurrentCount.length == 0,
+            'py-3': true,
+          }"
         >
           <div v-show="hit.id != editHitId">
             <h5>
@@ -91,7 +101,7 @@
               "
               :style="{ columnCount: 2 }"
             >
-              <BRow v-for="member in hit.Members" :key="member.id">
+              <BRow v-for="member in hit.Members" :key="member.id" no-gutters>
                 <div
                   class="me-2"
                   :style="{
@@ -230,7 +240,7 @@
                 :state="editHitMembersIsValid"
                 :invalid-feedback="editHitMembersStateFeedback"
               >
-                <BButtonGroup>
+                <BButtonGroup class="mb-2">
                   <BButton
                     variant="light"
                     @click="
@@ -310,9 +320,13 @@
           </BListGroupItem>
         </template>
         <BListGroupItem
-          v-for="lineup in lineupsForCurrentCount"
+          v-for="(lineup, i) in lineupsForCurrentCount"
           :key="lineup.id"
-          :variant="editLineupId == lineup.id ? null : 'light'"
+          :variant="editLineupId == lineup.id ? 'light' : undefined"
+          :class="{
+            'border-0': i == lineupsForCurrentCount.length - 1,
+            'py-3': true,
+          }"
         >
           <div v-show="lineup.id != editLineupId">
             <h5>
@@ -544,7 +558,7 @@
                 :state="editLineupMembersIsValid"
                 :invalid-feedback="editLineupMembersStateFeedback"
               >
-                <BButtonGroup>
+                <BButtonGroup class="mb-2">
                   <BButton
                     variant="light"
                     :disabled="editLineupMembers.length == teamMembers.length"
@@ -948,6 +962,7 @@ export default defineComponent({
       const achterAtStart = Number(this.editHitAchter);
       const countAtStart = Number(this.editHitCount);
       const absoluteCount = (achterAtStart - 1) * 8 + countAtStart - 1;
+      console.log(this.editHitMembers.length);
       HitService.update(
         this.editHitId!,
         this.editHitName!,
@@ -955,6 +970,7 @@ export default defineComponent({
         this.editHitMembers
       ).then((hit: LocalHit) => {
         let hitsCopy = this.choreo.Hits.filter((h: LocalHit) => h.id != hit.id);
+        console.log(hit);
         hitsCopy.push(hit);
         this.$emit("updateHits", hitsCopy);
 

@@ -121,7 +121,7 @@ class SeasonTeamService {
    * Create a new season team and copy members into it.
    * @param {UUID} TeamId - The ID of the team.
    * @param {UUID} SeasonId - The ID of the season.
-   * @param {Array<string>} memberIds - List of member IDs to copy.
+   * @param {Array<string>} MemberIds - List of member IDs to copy.
    * @param {UUID} actingUserId - The ID of the acting user.
    * @param {boolean} [isAdmin=false]
    * @returns {Promise<Object>} The created season team object.
@@ -129,7 +129,7 @@ class SeasonTeamService {
   async create(
     TeamId: string,
     SeasonId: string,
-    memberIds: Array<string> = [],
+    MemberIds: Array<string> = [],
     actingUserId: string,
     isAdmin = false,
   ) {
@@ -137,7 +137,7 @@ class SeasonTeamService {
       `SeasonTeamService create ${JSON.stringify({
         TeamId,
         SeasonId,
-        memberIds,
+        MemberIds,
         actingUserId,
         isAdmin,
       })}`,
@@ -160,7 +160,7 @@ class SeasonTeamService {
       updaterId: actingUserId,
     }).then((seasonTeam) =>
       Promise.all(
-        memberIds.map((mId) =>
+        MemberIds.map((mId) =>
           this.copyMemberIntoSeasonTeam(
             seasonTeam.id,
             mId,
@@ -221,21 +221,21 @@ class SeasonTeamService {
   /**
    * Copy multiple members into a season team.
    * @param {UUID} seasonTeamId - The ID of the season team.
-   * @param {Array<string>} memberIds - List of member IDs to copy.
+   * @param {Array<string>} MemberIds - List of member IDs to copy.
    * @param {UUID} actingUserId - The ID of the acting user.
    * @param {boolean} isAdmin - Whether the user is an admin.
    * @returns {Promise<Array>} List of created member objects.
    */
   async copyMembersIntoSeasonTeam(
     seasonTeamId: string,
-    memberIds: Array<string>,
+    MemberIds: Array<string>,
     actingUserId: string,
     isAdmin = false,
   ) {
     logger.debug(
       `SeasonTeamService copyMembersIntoSeasonTeam ${JSON.stringify({
         seasonTeamId,
-        memberIds,
+        MemberIds,
         actingUserId,
         isAdmin,
       })}`,
@@ -251,7 +251,7 @@ class SeasonTeamService {
     await checkWriteAccess(ownerId, actingUserId, isAdmin);
 
     const members = await Promise.all(
-      memberIds.map((mId) =>
+      MemberIds.map((mId) =>
         this.copyMemberIntoSeasonTeam(seasonTeamId, mId, actingUserId, isAdmin),
       ),
     );

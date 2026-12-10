@@ -95,7 +95,7 @@ The token identifies the user and determines which data they can access.
 | Tool               | Description                                        | Required params               |
 | ------------------ | -------------------------------------------------- | ----------------------------- |
 | list_season_teams  | List all season-team associations                  | -                             |
-| create_season_team | Create a season-team link, optionally copy members | teamId, seasonId, [memberIds] |
+| create_season_team | Create a season-team link, optionally copy members | teamId, seasonId, [MemberIds] |
 
 ### Members
 
@@ -129,7 +129,7 @@ The `id` is the member UUID; `color` is optional for visual identification.
 | list_hits   | List all accessible hits                       | -                     |
 | create_hit  | Create a hit at a count in a choreo            | name, count, choreoId |
 | create_hits | Bulk create multiple hits in a choreo          | choreoId, hits[]      |
-| update_hit  | Update a hit's name and/or member associations | id, [name, memberIds] |
+| update_hit  | Update a hit's name and/or member associations | id, [name, MemberIds] |
 | delete_hit  | Delete a hit                                   | id                    |
 
 **Count numbering:** Counts are 0-based and must be < choreo.counts.
@@ -234,7 +234,7 @@ Here's a concrete example of setting up a choreography:
 6. create_choreo(name: "Opening Routine", counts: 32, seasonTeamId: "jkl-012", participants: [{ id: "mem-001" }])
    → Returns: { id: "choreo-001", name: "Opening Routine", counts: 32 }
 
-7. create_hit(name: "Elevator", count: 8, choreoId: "choreo-001", memberIds: ["mem-001"])
+7. create_hit(name: "Elevator", count: 8, choreoId: "choreo-001", MemberIds: ["mem-001"])
    → Returns: { id: "hit-001", name: "Elevator", count: 8 }
 
 8. create_lineup(startCount: 0, endCount: 16, choreoId: "choreo-001")

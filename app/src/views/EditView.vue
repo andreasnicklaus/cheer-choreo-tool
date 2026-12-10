@@ -370,7 +370,13 @@
             <BInput
               type="color"
               :value="data.item.ChoreoParticipation.color"
-              @input="(event: string) => changeColor(data.item.id, event)"
+              @input="
+                (event: Event) =>
+                  changeColor(
+                    data.item.id,
+                    (event.target as HTMLInputElement).value
+                  )
+              "
             />
           </template>
           <template #cell(actions)="data">
@@ -1302,6 +1308,7 @@ export default defineComponent({
           if (foundParticipant)
             foundParticipant.ChoreoParticipation.color = color;
         }
+        this.showSuccessMessage(this.$t("editView.farbe"));
         this.setLastUpdaterToMe();
       });
     },
