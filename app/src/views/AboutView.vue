@@ -22,7 +22,7 @@
           <BButton
             variant="outline-secondary"
             size="sm"
-            href="https://github.com/andreasnicklaus/cheer-choreo-tool#sparkles-version-history"
+            href="https://github.com/andreasnicklaus/cheer-choreo-tool/blob/main/CHANGELOG.md"
             target="_blank"
             rel="noopener"
           >
@@ -120,7 +120,7 @@
             </BListGroupItem>
             <BListGroupItem>
               <BLink
-                href="https://github.com/andreasnicklaus/cheer-choreo-tool#sparkles-version-history"
+                href="https://github.com/andreasnicklaus/cheer-choreo-tool/blob/main/CHANGELOG.md"
                 target="_blank"
                 rel="noopener"
               >
