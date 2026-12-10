@@ -2,6 +2,14 @@
 
 <!-- markdownlint-configure-file { "MD024": { "siblings_only": true } } -->
 
+## Unreleased
+
+### Changed
+
+- Corrected locale selection, canonical URLs, hreflang metadata, and sitemap dates for public pages.
+- Reduced initial page loading work, adjusted stylesheet delivery, and optimized the welcome-page image.
+- Added SEO regression tests for prerendered pages and updated public agent-discovery metadata.
+
 ## 1.2 - 2026-12-08
 
 ### Added
