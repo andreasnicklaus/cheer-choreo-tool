@@ -58,6 +58,7 @@
 
 <script lang="ts">
 import UserAccessService from "@/services/UserAccessService";
+import { track } from "@/utils/matomoTracking";
 import MessagingService from "@/services/MessagingService";
 import AccessOverViewTable from "../AccessOverViewTable.vue";
 import { emailRegex } from "@/utils/validation";
@@ -112,6 +113,7 @@ export default defineComponent({
     invite() {
       UserAccessService.invite(this.email, this.role)
         .then(() => {
+          track("account", "AccessInvited");
           this.$emit("invited");
           (this.$refs.modal as InstanceType<typeof BModal>).hide();
         })

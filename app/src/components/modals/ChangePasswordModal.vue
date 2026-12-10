@@ -66,6 +66,7 @@
 
 <script lang="ts">
 import AuthService from "@/services/AuthService";
+import { track } from "@/utils/matomoTracking";
 import MessagingService from "@/services/MessagingService";
 import ERROR_CODES from "@/utils/error_codes";
 import { error, log } from "@/utils/logging";
@@ -125,6 +126,7 @@ export default defineComponent({
       if (this.newPassword && this.passwordRepetition)
         AuthService.changePassword(this.newPassword)
           .then(() => {
+            track("account", "PasswordChanged");
             log("Your password has been changed");
             MessagingService.showSuccess(
               this.$t("modals.change-password.dein-passwort-wurde-geaendert"),

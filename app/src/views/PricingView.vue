@@ -81,6 +81,7 @@ import { useHead } from "@unhead/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { defineComponent } from "vue";
+import { track } from "@/utils/matomoTracking";
 
 export default defineComponent({
   name: "PricingView",
@@ -182,8 +183,7 @@ export default defineComponent({
   },
   methods: {
     trackRegisterClick() {
-      const paq = (window as any)?._paq;
-      if (paq) paq.push(["trackEvent", "Pricing", "RegisterClick"]);
+      track("pricing", "RegisterClicked");
     },
   },
 });

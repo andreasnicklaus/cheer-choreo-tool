@@ -292,6 +292,7 @@ import ClubService from "@/services/ClubService";
 import { debug, error, warn } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 import { roundToDecimals } from "@/utils/numbers";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import type { User, Choreo, Member, Participant } from "@/types";
 
@@ -545,7 +546,10 @@ export default defineComponent({
       this.downloadUrl = undefined;
       this.recordingChunks = [];
 
-      this.mediaRecorder?.start();
+      if (this.mediaRecorder) {
+        this.mediaRecorder.start();
+        track("export", "VideoRecordingStarted");
+      }
       this.animationTimeline?.restart();
     },
     stopRecording() {
@@ -569,6 +573,7 @@ export default defineComponent({
           this.initializeRecorder();
         })
         .catch((e: { response: { data: string } }) => {
+          track("export", "VideoExportFailed");
           error("Could not load choreo", ERROR_CODES.CHOREO_QUERY_FAILED);
           MessagingService.showError(e.response.data, this.$t("fehler"));
         });
@@ -808,6 +813,7 @@ export default defineComponent({
       }
 
       if (!canvas.captureStream) {
+        track("export", "VideoExportFailed");
         MessagingService.showError(
           this.$t("video-export-comp.dein-browser-unterstuetzt-kein-video"),
           this.$t("fehler")
@@ -830,6 +836,7 @@ export default defineComponent({
         this.recordingChunks.push(event.data);
       };
       this.mediaRecorder.onstop = () => {
+        track("export", "VideoRecordingStopped");
         this.mp4Url = undefined;
         this.downloadUrl = undefined;
         this.downloadUrl = URL.createObjectURL(
@@ -884,27 +891,32 @@ export default defineComponent({
       const name = "record.webm";
 
       if (!this.ffmpeg || !this.downloadUrl) return;
-      fetchFile(this.downloadUrl).then(async (vid: any) => {
-        this.initializeFfmpeg().then(() => {
-          this.ffmpeg!.writeFile(name, vid).then(() => {
-            this.ffmpeg!.exec(["-i", name, "output.mp4"]).then(() => {
-              this.ffmpeg!.readFile("output.mp4").then((data: any) => {
-                const url = URL.createObjectURL(
-                  new Blob([data.buffer], { type: "video/mp4" })
-                );
+      fetchFile(this.downloadUrl)
+        .then((vid: any) => this.initializeFfmpeg().then(() => vid))
+        .then((vid: any) => this.ffmpeg!.writeFile(name, vid))
+        .then(() => this.ffmpeg!.exec(["-i", name, "output.mp4"]))
+        .then(() => this.ffmpeg!.readFile("output.mp4"))
+        .then((data: any) => {
+          const url = URL.createObjectURL(
+            new Blob([data.buffer], { type: "video/mp4" })
+          );
 
-                this.mp4Url = url;
-                this.downloadUrl = url;
+          this.mp4Url = url;
+          this.downloadUrl = url;
 
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = "video.mp4";
-                a.click();
-              });
-            });
-          });
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "video.mp4";
+          a.click();
+        })
+        .catch((e: unknown) => {
+          track("export", "VideoExportFailed");
+          MessagingService.showError(
+            this.$t("errors.unerwarteter-fehler"),
+            this.$t("fehler")
+          );
+          error(e, ERROR_CODES.UNKNOWN);
         });
-      });
     },
     calculateAnimationTime() {
       if (!this.choreo?.counts) return;

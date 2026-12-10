@@ -19,6 +19,7 @@
 
 <script lang="ts">
 import HitService from "@/services/HitService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 
@@ -61,6 +62,7 @@ export default defineComponent({
     },
     deleteHit() {
       HitService.remove(this.deleteHitId!).then(() => {
+        track("editor", "HitDeleted");
         this.$emit(
           "updateHits",
           this.choreo.Hits.filter((h: any) => h.id != this.deleteHitId)

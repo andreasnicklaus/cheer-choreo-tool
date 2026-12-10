@@ -314,6 +314,7 @@ import DeleteTeamModal from "@/components/modals/DeleteTeamModal.vue";
 import ImportMemberModal from "@/components/modals/ImportMemberModal.vue";
 import TeamService from "@/services/TeamService";
 import ERROR_CODES from "@/utils/error_codes";
+import { track } from "@/utils/matomoTracking";
 import { error } from "@/utils/logging";
 import { canWrite, canDelete } from "@/utils/permissions";
 import { defineComponent } from "vue";
@@ -580,6 +581,7 @@ export default defineComponent({
       this.load();
     },
     onMemberImport(newMembers: Member[]) {
+      track("import", "MembersImported", undefined, newMembers.length);
       this.currentTeam?.SeasonTeams[this.seasonTabIndex]?.Members.push(
         ...newMembers
       );

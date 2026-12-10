@@ -693,6 +693,7 @@
 <script lang="ts">
 import HitService from "@/services/HitService";
 import LineupService from "@/services/LineupService";
+import { track } from "@/utils/matomoTracking";
 import PositionService from "@/services/PositionService";
 import CreateLineupModal from "./modals/CreateLineupModal.vue";
 import DeleteLineupModal from "./modals/DeleteLineupModal.vue";
@@ -917,6 +918,7 @@ export default defineComponent({
     },
     moveHitToPreviousCount(hitId: string) {
       HitService.setCount(hitId, this.count - 1).then(() => {
+        track("editor", "HitMoved", "previous");
         let hitsCopy = this.choreo.Hits;
         hitsCopy.find((h: LocalHit) => h.id == hitId)!.count = this.count - 1;
         this.$emit("updateHits", hitsCopy);
@@ -925,6 +927,7 @@ export default defineComponent({
     },
     moveHitToNextCount(hitId: string) {
       HitService.setCount(hitId, this.count + 1).then(() => {
+        track("editor", "HitMoved", "next");
         let hitsCopy = this.choreo.Hits;
         hitsCopy.find((h: LocalHit) => h.id == hitId)!.count = this.count + 1;
         this.$emit("updateHits", hitsCopy);
@@ -954,6 +957,7 @@ export default defineComponent({
         absoluteCount,
         this.editHitMembers
       ).then((hit: LocalHit) => {
+        track("editor", "HitEdited");
         let hitsCopy = this.choreo.Hits.filter((h: LocalHit) => h.id != hit.id);
         hitsCopy.push(hit);
         this.$emit("updateHits", hitsCopy);
@@ -1042,6 +1046,7 @@ export default defineComponent({
         lineupLocal.Positions = positionsCopy;
 
         lineupCopy.push(lineupLocal);
+        track("editor", "LineupEdited");
         this.$emit("updateLineups", lineupCopy);
 
         this.editLineupId = null;

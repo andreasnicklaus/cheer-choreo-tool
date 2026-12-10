@@ -51,6 +51,7 @@
 
 <script lang="ts">
 import AuthService from "@/services/AuthService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 
@@ -80,7 +81,9 @@ export default defineComponent({
       (this.$refs.confirmModal as InstanceType<typeof BModal>).show();
     },
     deleteMember() {
-      AuthService.deleteAccount();
+      AuthService.deleteAccount().then(() =>
+        track("account", "AccountDeleted")
+      );
     },
   },
 });

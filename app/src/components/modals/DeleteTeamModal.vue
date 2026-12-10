@@ -19,6 +19,7 @@
 
 <script lang="ts">
 import TeamService from "@/services/TeamService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 
@@ -53,6 +54,7 @@ export default defineComponent({
     },
     deleteTeam() {
       TeamService.remove(this.deleteTeamId!).then(() => {
+        track("account", "TeamDeleted");
         this.$emit("teamDeleted", this.deleteTeamId);
       });
     },

@@ -19,6 +19,7 @@
 
 <script lang="ts">
 import LineupService from "@/services/LineupService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 
@@ -63,6 +64,7 @@ export default defineComponent({
       const id = this.deleteLineupId;
       if (!id) return;
       LineupService.remove(id).then(() => {
+        track("editor", "LineupDeleted");
         this.$emit(
           "updateLineups",
           (this.choreo?.Lineups ?? []).filter((l: any) => l.id !== id)

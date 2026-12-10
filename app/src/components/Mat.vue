@@ -134,6 +134,7 @@ import { Member, Participant, Position } from "@/types";
 import gsap from "gsap";
 import { PropType } from "vue";
 import { defineComponent } from "vue";
+import { track } from "@/utils/matomoTracking";
 
 /**
  * @module Component:MatComponent
@@ -335,7 +336,10 @@ export default defineComponent({
         });
     },
     acceptProposedPosition(memberId: string, x: number, y: number) {
-      if (this.interactive) this.$emit("positionChange", memberId, x, y);
+      if (this.interactive) {
+        track("editor", "AiProposalAccepted");
+        this.$emit("positionChange", memberId, x, y);
+      }
     },
   },
 });

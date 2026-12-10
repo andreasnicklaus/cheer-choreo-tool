@@ -282,6 +282,8 @@ import ClubService from "@/services/ClubService";
 import type { Choreo, Member, Club } from "@/types";
 import VueHtml2pdf from "vue3-html2pdf";
 import { defineComponent } from "vue";
+import MessagingService from "@/services/MessagingService";
+import { track } from "@/utils/matomoTracking";
 
 /**
  * @vue-data {Object|null} user=null - The currently logged-in user.
@@ -498,15 +500,36 @@ export default defineComponent({
       (this.$refs.loadingModal as any).open();
 
       setTimeout(() => {
-        this.calculateHitSplits().then(() => {
-          (this.$refs.loadingModal as any).close();
-          clearInterval(this.sloganInterval!);
-          (this.$refs.html2pdf as any).generatePdf();
-        });
+        this.calculateHitSplits()
+          .then(() => {
+            (this.$refs.loadingModal as any).close();
+            clearInterval(this.sloganInterval!);
+            return Promise.resolve().then(() =>
+              (this.$refs.html2pdf as any).generatePdf()
+            );
+          })
+          .catch((e: unknown) => {
+            (this.$refs.loadingModal as any).close();
+            clearInterval(this.sloganInterval!);
+            if (this.savedTheme) {
+              document.documentElement.setAttribute(
+                "data-bs-theme",
+                this.savedTheme
+              );
+              this.savedTheme = null;
+            }
+            track("export", "PdfExportFailed");
+            console.error("PDF export failed", e);
+            MessagingService.showError(
+              this.$t("errors.unerwarteter-fehler"),
+              this.$t("fehler")
+            );
+          });
       }, 500);
     },
     onBeforeDownload() {},
     onHasDownloaded() {
+      track("export", "PdfExported");
       if (this.savedTheme) {
         document.documentElement.setAttribute("data-bs-theme", this.savedTheme);
         this.savedTheme = null;
