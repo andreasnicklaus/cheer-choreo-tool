@@ -170,6 +170,12 @@ import { useHead } from "@unhead/vue";
 import { useRoute } from "vue-router";
 import { getApiDomain } from "./services/RequestService";
 import { useI18n } from "vue-i18n";
+import {
+  canonicalPath as canonicalPathForRoute,
+  defaultLocale,
+  routeSlugs,
+  supportedLocales,
+} from "./router/routeSlugs.js";
 
 import { useTheme } from "./composables/useTheme";
 import FeedbackPrompt from "./components/FeedbackPrompt.vue";
@@ -187,13 +193,51 @@ if (instance) {
   instance.appContext.app.config.globalProperties.$showToast = create as any;
 }
 
-const { t } = useI18n();
+const { t, locale: activeLocale } = useI18n();
 const route = useRoute();
+const siteOrigin = "https://www.choreo-planer.de";
+const routeKey = computed(() =>
+  String(route.name ?? "").replace(/unLocalized$/, "")
+);
+const locale = computed(() => {
+  const routeLocale = route.params.locale;
+  return typeof routeLocale === "string" &&
+    supportedLocales.includes(routeLocale)
+    ? routeLocale
+    : defaultLocale;
+});
+const canonicalPath = computed(() => {
+  if (Object.prototype.hasOwnProperty.call(routeSlugs, routeKey.value)) {
+    return canonicalPathForRoute(routeKey.value, locale.value) ?? route.path;
+  }
+  return route.path;
+});
+const canonicalUrl = computed(() => `${siteOrigin}${canonicalPath.value}`);
+const languageAlternates = computed(() => {
+  if (!Object.prototype.hasOwnProperty.call(routeSlugs, routeKey.value))
+    return [];
+
+  return [
+    ...supportedLocales.map((supportedLocale) => ({
+      vmid: `hreflang-${supportedLocale}`,
+      rel: "alternate",
+      hreflang: supportedLocale,
+      href: `${siteOrigin}${canonicalPathForRoute(routeKey.value, supportedLocale)}`,
+    })),
+    {
+      vmid: "hreflang-x-default",
+      rel: "alternate",
+      hreflang: "x-default",
+      href: `${siteOrigin}${canonicalPathForRoute(routeKey.value, defaultLocale)}`,
+    },
+  ];
+});
 
 useHead({
+  htmlAttrs: { lang: activeLocale },
   titleTemplate: (title) =>
     title
-      ? `${title} - ${t("general.ChoreoPlaner")} | ${t("meta.defaults.title")}`
+      ? `${title} | ${t("general.ChoreoPlaner")}`
       : t("meta.defaults.title"),
   meta: [
     {
@@ -224,7 +268,7 @@ useHead({
     {
       vmid: "og:url",
       property: "og:url",
-      content: computed(() => "https://www.choreo-planer.de" + route.path),
+      content: canonicalUrl,
     },
     {
       vmid: "og:title",
@@ -243,7 +287,7 @@ useHead({
     {
       vmid: "twitter:url",
       property: "twitter:url",
-      content: computed(() => "https://www.choreo-planer.de" + route.path),
+      content: canonicalUrl,
     },
     {
       vmid: "twitter:domain",
@@ -253,12 +297,40 @@ useHead({
     {
       vmid: "og:image",
       property: "og:image",
-      content: "/PreviewImage.png",
+      content: `${siteOrigin}/PreviewImage.png`,
     },
     {
       vmid: "twitter:image",
       name: "twitter:image",
-      content: "/PreviewImage.png",
+      content: `${siteOrigin}/PreviewImage.png`,
+    },
+    {
+      vmid: "og:image:alt",
+      property: "og:image:alt",
+      content: computed(() =>
+        locale.value === "de"
+          ? "Choreo Planer auf einem Smartphone mit Cheerleading-Illustrationen"
+          : "Choreo Planer on a smartphone with cheerleading illustrations"
+      ),
+    },
+    {
+      vmid: "twitter:image:alt",
+      name: "twitter:image:alt",
+      content: computed(() =>
+        locale.value === "de"
+          ? "Choreo Planer auf einem Smartphone mit Cheerleading-Illustrationen"
+          : "Choreo Planer on a smartphone with cheerleading illustrations"
+      ),
+    },
+    {
+      vmid: "og:site_name",
+      property: "og:site_name",
+      content: computed(() => t("general.ChoreoPlaner")),
+    },
+    {
+      vmid: "og:locale",
+      property: "og:locale",
+      content: computed(() => (locale.value === "de" ? "de_DE" : "en_US")),
     },
     {
       vmid: "Content-Security-Policy",
@@ -269,13 +341,17 @@ useHead({
       ),
     },
   ] as any,
-  link: [
-    {
-      vmid: "canonical",
-      rel: "canonical" as any,
-      href: computed(() => "https://www.choreo-planer.de" + route.path),
-    } as any,
-  ],
+  link: computed(
+    () =>
+      [
+        {
+          vmid: "canonical",
+          rel: "canonical",
+          href: canonicalUrl.value,
+        },
+        ...languageAlternates.value,
+      ] as any
+  ),
   script: [
     {
       type: "application/ld+json" as "application/json",

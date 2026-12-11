@@ -77,8 +77,8 @@ token. The full walkthrough for obtaining and sending a token is at
 
 ## Legal
 
-- [Imprint](https://www.choreo-planer.de/impressum): Legal notice and operator details.
-- [Privacy policy](https://www.choreo-planer.de/datenschutz): How personal data is processed.
+- [Imprint](https://www.choreo-planer.de/de/impressum/): Legal notice and operator details.
+- [Privacy policy](https://www.choreo-planer.de/de/datenschutz/): How personal data is processed.
 
 ## Contact
 

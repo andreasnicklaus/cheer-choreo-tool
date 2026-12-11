@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="theme-color" content="#007bff" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/img/icons/apple-touch-icon.png"
+    />
 
     <!-- HTML Meta Tags -->
     <title>Choreo Planer | Das kostenlose Online-Tool für Choreo-Sport</title>
@@ -15,6 +21,27 @@
       property="og:title"
       content="Choreo Planer | Das kostenlose Online-Tool für Choreo-Sport"
     />
+    <meta
+      data-vmid="og:site_name"
+      property="og:site_name"
+      content="Choreo Planer"
+    />
+    <meta data-vmid="og:locale" property="og:locale" content="de_DE" />
+    <meta
+      data-vmid="og:url"
+      property="og:url"
+      content="https://www.choreo-planer.de/"
+    />
+    <meta
+      data-vmid="og:image"
+      property="og:image"
+      content="https://www.choreo-planer.de/PreviewImage.png"
+    />
+    <meta
+      data-vmid="og:image:alt"
+      property="og:image:alt"
+      content="Choreo Planer auf einem Smartphone mit Cheerleading-Illustrationen"
+    />
 
     <!-- Twitter Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -22,6 +49,21 @@
       data-vmid="twitter:title"
       name="twitter:title"
       content="Choreo Planer | Das kostenlose Online-Tool für Choreo-Sport"
+    />
+    <meta
+      data-vmid="twitter:url"
+      name="twitter:url"
+      content="https://www.choreo-planer.de/"
+    />
+    <meta
+      data-vmid="twitter:image"
+      name="twitter:image"
+      content="https://www.choreo-planer.de/PreviewImage.png"
+    />
+    <meta
+      data-vmid="twitter:image:alt"
+      name="twitter:image:alt"
+      content="Choreo Planer auf einem Smartphone mit Cheerleading-Illustrationen"
     />
 
     <script>
@@ -49,12 +91,31 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Fraunces:ital,opsz,wght@0,9,400;0,9,700;1,9,400&family=Roboto:wght@400&display=swap"
     />
-    <script
-      src="https://uptime.betterstack.com/widgets/announcement.js"
-      data-id="216278"
-      async="async"
-      type="text/javascript"
-    ></script>
+    <script>
+      window.addEventListener(
+        "load",
+        function () {
+          if (window.__PRERENDER__ === true) return;
+
+          var loadAnnouncement = function () {
+            var script = document.createElement("script");
+            script.src =
+              "https://uptime.betterstack.com/widgets/announcement.js";
+            script.dataset.id = "216278";
+            script.async = true;
+            script.type = "text/javascript";
+            document.head.appendChild(script);
+          };
+
+          if (typeof window.requestIdleCallback === "function") {
+            window.requestIdleCallback(loadAnnouncement, { timeout: 3000 });
+          } else {
+            window.setTimeout(loadAnnouncement, 3000);
+          }
+        },
+        { once: true }
+      );
+    </script>
 
     <!-- Structured data for AI agents and search engines -->
     <script type="application/ld+json">
