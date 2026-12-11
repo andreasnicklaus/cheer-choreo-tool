@@ -9,6 +9,7 @@ import {
 import UserAccessService from "@/services/UserAccessService";
 import UserAccess from "@/db/models/userAccess";
 import User from "@/db/models/user";
+import FeatureFlagService from "@/services/FeatureFlagService";
 import { AccessRole } from "@/db/models/userAccess";
 
 jest.mock("@/plugins/winston", () => ({
@@ -318,5 +319,101 @@ describe("UserAccessService", () => {
   test("getRole returns null when access does not exist", async () => {
     const role = await UserAccessService.getRole(owner.id, child.id);
     expect(role).toBeNull();
+  });
+
+  describe("when access sharing is disabled", () => {
+    test("create throws AccessDeniedError", async () => {
+      jest.mocked(FeatureFlagService.isEnabled).mockResolvedValueOnce(false);
+
+      await expect(
+        UserAccessService.create(owner.id, child.id, AccessRole.COACH),
+      ).rejects.toThrow("Access sharing is disabled");
+      expect(
+        await UserAccess.findOne({
+          where: { ownerUserId: owner.id, childUserId: child.id },
+        }),
+      ).toBeNull();
+    });
+
+    test("update throws AccessDeniedError", async () => {
+      const access = await UserAccess.create({
+        ownerUserId: owner.id,
+        childUserId: child.id,
+        role: AccessRole.COACH,
+        enabled: true,
+        accepted: true,
+      });
+      jest.mocked(FeatureFlagService.isEnabled).mockResolvedValueOnce(false);
+
+      await expect(
+        UserAccessService.update(
+          access.id,
+          { role: AccessRole.ATHLETE },
+          owner.id,
+        ),
+      ).rejects.toThrow("Access sharing is disabled");
+      const unchanged = await UserAccess.findByPk(access.id);
+      expect(unchanged?.role).toBe(AccessRole.COACH);
+    });
+
+    test("remove throws AccessDeniedError", async () => {
+      const access = await UserAccess.create({
+        ownerUserId: owner.id,
+        childUserId: child.id,
+        role: AccessRole.COACH,
+        enabled: true,
+        accepted: true,
+      });
+      jest.mocked(FeatureFlagService.isEnabled).mockResolvedValueOnce(false);
+
+      await expect(
+        UserAccessService.remove(access.id, owner.id),
+      ).rejects.toThrow("Access sharing is disabled");
+      expect(await UserAccess.findByPk(access.id)).not.toBeNull();
+    });
+
+    test("accept throws AccessDeniedError", async () => {
+      const access = await UserAccess.create({
+        ownerUserId: owner.id,
+        childUserId: child.id,
+        role: AccessRole.COACH,
+        enabled: true,
+        accepted: false,
+      });
+      jest.mocked(FeatureFlagService.isEnabled).mockResolvedValueOnce(false);
+
+      await expect(
+        UserAccessService.accept(access.id, child.id),
+      ).rejects.toThrow("Access sharing is disabled");
+      const unchanged = await UserAccess.findByPk(access.id);
+      expect(unchanged?.accepted).toBe(false);
+    });
+
+    test("decline throws AccessDeniedError", async () => {
+      const access = await UserAccess.create({
+        ownerUserId: owner.id,
+        childUserId: child.id,
+        role: AccessRole.COACH,
+        enabled: true,
+        accepted: false,
+      });
+      jest.mocked(FeatureFlagService.isEnabled).mockResolvedValueOnce(false);
+
+      await expect(
+        UserAccessService.decline(access.id, child.id),
+      ).rejects.toThrow("Access sharing is disabled");
+      expect(await UserAccess.findByPk(access.id)).not.toBeNull();
+    });
+  });
+
+  test("findByUsername finds an existing user", async () => {
+    const found = await UserAccessService.findByUsername("ownerUser");
+    expect(found).not.toBeNull();
+    expect(found?.id).toBe(owner.id);
+  });
+
+  test("findByUsername returns null for an unknown username", async () => {
+    const found = await UserAccessService.findByUsername("no-such-user");
+    expect(found).toBeNull();
   });
 });

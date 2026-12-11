@@ -379,6 +379,83 @@ describe("UserService", () => {
     });
   });
 
+  test("getCount includes soft-deleted users when includeDeleted is set", async () => {
+    const deleted = await User.create({
+      username: "deleted1",
+      password: "password",
+    });
+    await deleted.destroy();
+    expect(await UserService.getCount()).toBe(0);
+    expect(await UserService.getCount({ includeDeleted: true })).toBe(1);
+  });
+
+  test("findById skips access sharing data when the feature flag is off", async () => {
+    const user = await User.create({
+      username: "username1",
+      password: "password",
+    });
+    const {
+      default: FeatureFlagService,
+    } = require("@/services/FeatureFlagService");
+    FeatureFlagService.isEnabled.mockResolvedValueOnce(false);
+
+    const result = await UserService.findById(user.id);
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe(user.id);
+    expect((result as { childAccess?: unknown[] }).childAccess).toEqual([]);
+    expect((result as { ownerAccess?: unknown[] }).ownerAccess).toEqual([]);
+  });
+
+  test("restore brings a soft-deleted user back", async () => {
+    const user = await User.create({
+      username: "deleted1",
+      password: "password",
+    });
+    await user.destroy();
+    expect(await UserService.getCount()).toBe(0);
+
+    await UserService.restore(user.id);
+    expect(await UserService.getCount()).toBe(1);
+    const restored = await UserService.findById(user.id);
+    expect(restored?.deletedAt).toBeNull();
+  });
+
+  test("restore returns nothing for a user that is not deleted", async () => {
+    const user = await User.create({
+      username: "active1",
+      password: "password",
+    });
+    await expect(UserService.restore(user.id)).resolves.toBeUndefined();
+    expect(await UserService.getCount()).toBe(1);
+  });
+
+  test("restore throws for an unknown user", async () => {
+    await expect(UserService.restore("non-existing-id")).rejects.toThrow(
+      "No user found",
+    );
+  });
+
+  test("findOrCreateSocialUser logs and rethrows when the insert fails", async () => {
+    const { logger } = require("@/plugins/winston");
+    const createSpy = jest
+      .spyOn(User, "create")
+      .mockRejectedValueOnce(new Error("database is closed"));
+
+    await expect(
+      UserService.findOrCreateSocialUser(
+        AuthProvider.GOOGLE,
+        "failing-social-id",
+        "failing@example.com",
+        "Failing User",
+      ),
+    ).rejects.toThrow("database is closed");
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining("Failed to create social user"),
+    );
+
+    createSpy.mockRestore();
+  });
+
   describe("findOrCreateSocialUser", () => {
     beforeEach(() => {
       jest.clearAllMocks();

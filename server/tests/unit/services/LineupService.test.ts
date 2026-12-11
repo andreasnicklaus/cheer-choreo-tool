@@ -1,8 +1,10 @@
 import { describe, test, expect } from "@jest/globals";
 import LineupService from "@/services/LineupService";
+import ChoreoService from "@/services/ChoreoService";
 import Lineup from "@/db/models/lineup";
 import User from "@/db/models/user";
 import Choreo from "@/db/models/choreo";
+import { FaultyInputError } from "@/utils/errors";
 
 jest.mock("@/plugins/winston", () => ({
   logger: {
@@ -174,5 +176,66 @@ describe("LineupService", () => {
     expect(() =>
       LineupService.remove("non-existing-id", user.id),
     ).rejects.toThrow();
+  });
+
+  describe("choreo lookup misses", () => {
+    test("create throws when the choreo lookup returns nothing", async () => {
+      const findByIdSpy = jest
+        .spyOn(ChoreoService, "findById")
+        .mockResolvedValueOnce(null as unknown as Choreo);
+
+      try {
+        await expect(
+          LineupService.create(1, 2, "missing-choreo-id", user.id),
+        ).rejects.toThrow("Choreo with ID missing-choreo-id not found");
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+
+    test("findOrCreate throws when the choreo lookup returns nothing", async () => {
+      const findByIdSpy = jest
+        .spyOn(ChoreoService, "findById")
+        .mockResolvedValueOnce(null as unknown as Choreo);
+
+      try {
+        await expect(
+          LineupService.findOrCreate(1, 2, "missing-choreo-id", user.id),
+        ).rejects.toThrow("Choreo with ID missing-choreo-id not found");
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+  });
+
+  test("update rejects moving a lineup to another choreography", async () => {
+    const choreo = await Choreo.create({
+      name: "test-choreo",
+      counts: 4,
+      matType: "cheer",
+      UserId: user.id,
+    });
+    const otherChoreo = await Choreo.create({
+      name: "other-choreo",
+      counts: 4,
+      matType: "cheer",
+      UserId: user.id,
+    });
+    const lineup = await Lineup.create({
+      startCount: 1,
+      endCount: 2,
+      ChoreoId: choreo.id,
+      UserId: user.id,
+    });
+
+    await expect(
+      LineupService.update(lineup.id, { ChoreoId: otherChoreo.id }, user.id),
+    ).rejects.toThrow(FaultyInputError);
+    await expect(
+      LineupService.update(lineup.id, { choreoId: otherChoreo.id }, user.id),
+    ).rejects.toThrow("Lineups cannot be moved to another choreography");
+
+    const unchanged = await Lineup.findByPk(lineup.id);
+    expect(unchanged?.ChoreoId).toBe(choreo.id);
   });
 });

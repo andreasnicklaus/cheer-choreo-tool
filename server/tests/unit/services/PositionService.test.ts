@@ -1,10 +1,12 @@
 import { describe, test, expect } from "@jest/globals";
 import PositionService from "@/services/PositionService";
+import ChoreoService from "@/services/ChoreoService";
 import Position from "@/db/models/position";
 import User from "@/db/models/user";
 import Lineup from "@/db/models/lineup";
 import Member from "@/db/models/member";
 import Choreo from "@/db/models/choreo";
+import db from "@/db/db";
 jest.mock("@/plugins/winston", () => ({
   logger: { debug: jest.fn(), error: jest.fn(), info: jest.fn() },
   debug: jest.fn(),
@@ -643,5 +645,516 @@ describe("PositionService", () => {
         ),
       ).rejects.toThrow("not found");
     });
+  });
+
+  describe("not-found paths", () => {
+    test("create throws when the lineup does not exist", async () => {
+      const member = await Member.create({
+        name: "LineuplessMember",
+        abbreviation: "LM",
+      });
+
+      await expect(
+        PositionService.create(1, 2, "no-such-lineup-id", member.id, user.id),
+      ).rejects.toThrow("Lineup not found");
+    });
+
+    test("findOrCreate throws when the lineup does not exist", async () => {
+      const member = await Member.create({
+        name: "LineuplessMember2",
+        abbreviation: "L2",
+      });
+
+      await expect(
+        PositionService.findOrCreate(
+          1,
+          2,
+          "no-such-lineup-id",
+          member.id,
+          user.id,
+        ),
+      ).rejects.toThrow("Lineup not found");
+    });
+
+    test("create throws when the member does not exist", async () => {
+      const choreo = await Choreo.create({
+        counts: 8,
+        matType: "cheer",
+        name: "MissingMemberChoreo",
+        UserId: user.id,
+      });
+      const lineup = await Lineup.create({
+        startCount: 1,
+        endCount: 4,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+
+      await expect(
+        PositionService.create(1, 2, lineup.id, "no-such-member-id", user.id),
+      ).rejects.toThrow("Member with ID no-such-member-id not found");
+    });
+  });
+
+  describe("when the parent choreo lookup misses", () => {
+    async function makeLineupWithChoreo() {
+      const choreo = await Choreo.create({
+        counts: 8,
+        matType: "cheer",
+        name: "LookupMissChoreo",
+        UserId: user.id,
+      });
+      const lineup = await Lineup.create({
+        startCount: 1,
+        endCount: 4,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+      return { choreo, lineup };
+    }
+
+    test("create throws Choreo not found", async () => {
+      const { lineup } = await makeLineupWithChoreo();
+      const member = await Member.create({
+        name: "ChoreoMissMember",
+        abbreviation: "CM",
+      });
+      const findByIdSpy = jest
+        .spyOn(ChoreoService, "findById")
+        .mockResolvedValueOnce(null as unknown as Choreo);
+
+      try {
+        await expect(
+          PositionService.create(1, 2, lineup.id, member.id, user.id),
+        ).rejects.toThrow("Choreo not found");
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+
+    test("findOrCreate throws Choreo not found", async () => {
+      const { lineup } = await makeLineupWithChoreo();
+      const member = await Member.create({
+        name: "ChoreoMissMember2",
+        abbreviation: "C2",
+      });
+      const findByIdSpy = jest
+        .spyOn(ChoreoService, "findById")
+        .mockResolvedValueOnce(null as unknown as Choreo);
+
+      try {
+        await expect(
+          PositionService.findOrCreate(1, 2, lineup.id, member.id, user.id),
+        ).rejects.toThrow("Choreo not found");
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+
+    test("bulkFindOrCreate throws Choreo not found", async () => {
+      const { lineup } = await makeLineupWithChoreo();
+      const member = await Member.create({
+        name: "ChoreoMissMember3",
+        abbreviation: "C3",
+      });
+      const findByIdSpy = jest
+        .spyOn(ChoreoService, "findById")
+        .mockResolvedValueOnce(null as unknown as Choreo);
+
+      try {
+        await expect(
+          PositionService.bulkFindOrCreate(
+            [{ x: 1, y: 2, memberId: member.id }],
+            lineup.id,
+            user.id,
+          ),
+        ).rejects.toThrow("Choreo not found");
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+  });
+
+  describe("update lineup ownership", () => {
+    async function makeUpdateFixture() {
+      const choreo = await Choreo.create({
+        counts: 8,
+        matType: "cheer",
+        name: "UpdateFixtureChoreo",
+        UserId: user.id,
+      });
+      const lineup = await Lineup.create({
+        startCount: 1,
+        endCount: 4,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+      const member = await Member.create({
+        name: "UpdateFixtureMember",
+        abbreviation: "UF",
+        UserId: user.id,
+      });
+      const position = await Position.create({
+        x: 1,
+        y: 1,
+        UserId: user.id,
+        LineupId: lineup.id,
+        MemberId: member.id,
+      });
+      return { choreo, lineup, member, position };
+    }
+
+    test("update rejects moving a position to another lineup", async () => {
+      const { choreo, lineup, position } = await makeUpdateFixture();
+      const otherLineup = await Lineup.create({
+        startCount: 5,
+        endCount: 8,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+
+      await expect(
+        PositionService.update(
+          position.id,
+          lineup.id,
+          { LineupId: otherLineup.id },
+          user.id,
+        ),
+      ).rejects.toThrow("Positions cannot be moved to another lineup");
+      await expect(
+        PositionService.update(
+          position.id,
+          lineup.id,
+          { lineupId: otherLineup.id },
+          user.id,
+        ),
+      ).rejects.toThrow("Positions cannot be moved to another lineup");
+
+      const unchanged = await Position.findByPk(position.id);
+      expect(unchanged?.LineupId).toBe(lineup.id);
+    });
+
+    test("update accepts an explicit lineup id that matches the current lineup", async () => {
+      const { lineup, position } = await makeUpdateFixture();
+
+      const updated = await PositionService.update(
+        position.id,
+        lineup.id,
+        { LineupId: lineup.id, y: 5 },
+        user.id,
+      );
+
+      expect(updated?.y).toBe(5);
+      expect(updated?.LineupId).toBe(lineup.id);
+    });
+
+    test("update accepts the lowercase lineupId alias", async () => {
+      const { lineup, position } = await makeUpdateFixture();
+
+      const updated = await PositionService.update(
+        position.id,
+        lineup.id,
+        { lineupId: lineup.id, y: 6 },
+        user.id,
+      );
+
+      expect(updated?.y).toBe(6);
+      expect(updated?.LineupId).toBe(lineup.id);
+    });
+  });
+
+  describe("update member reassignment", () => {
+    async function makeReassignFixture() {
+      const choreo = await Choreo.create({
+        counts: 8,
+        matType: "cheer",
+        name: "ReassignFixtureChoreo",
+        UserId: user.id,
+      });
+      const lineup = await Lineup.create({
+        startCount: 1,
+        endCount: 4,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+      const member = await Member.create({
+        name: "ReassignFixtureMember",
+        abbreviation: "RF",
+        UserId: user.id,
+      });
+      const position = await Position.create({
+        x: 1,
+        y: 1,
+        UserId: user.id,
+        LineupId: lineup.id,
+        MemberId: member.id,
+      });
+      return { choreo, lineup, member, position };
+    }
+
+    test("reassigns the member under the conflict guard", async () => {
+      const { lineup, position } = await makeReassignFixture();
+      const member2 = await Member.create({
+        name: "ReassignTarget",
+        abbreviation: "RT",
+        UserId: user.id,
+      });
+
+      const updated = await PositionService.update(
+        position.id,
+        lineup.id,
+        { MemberId: member2.id },
+        user.id,
+      );
+
+      expect(updated?.MemberId).toBe(member2.id);
+      const reloaded = await Position.findByPk(position.id);
+      expect(reloaded?.MemberId).toBe(member2.id);
+    });
+
+    test("skips the member read check for members without an owner", async () => {
+      const { lineup, position } = await makeReassignFixture();
+      const ownerlessMember = await Member.create({
+        name: "OwnerlessMember",
+        abbreviation: "OM",
+      });
+
+      const updated = await PositionService.update(
+        position.id,
+        lineup.id,
+        { MemberId: ownerlessMember.id },
+        user.id,
+      );
+
+      expect(updated?.MemberId).toBe(ownerlessMember.id);
+    });
+
+    test("denies reassignment to a member the acting user cannot read", async () => {
+      const { lineup, member, position } = await makeReassignFixture();
+      const stranger = await User.create({
+        username: "position-stranger",
+        password: "password",
+      });
+      const strangerMember = await Member.create({
+        name: "StrangerMember",
+        abbreviation: "SM",
+        UserId: stranger.id,
+      });
+
+      await expect(
+        PositionService.update(
+          position.id,
+          lineup.id,
+          { MemberId: strangerMember.id },
+          user.id,
+        ),
+      ).rejects.toThrow("You do not have read access to this resource");
+
+      const unchanged = await Position.findByPk(position.id);
+      expect(unchanged?.MemberId).toBe(member.id);
+    });
+
+    test("treats reassignment to the same member as a plain update", async () => {
+      const { lineup, member, position } = await makeReassignFixture();
+
+      const updated = await PositionService.update(
+        position.id,
+        lineup.id,
+        { MemberId: member.id, y: 9 },
+        user.id,
+      );
+
+      expect(updated?.MemberId).toBe(member.id);
+      expect(updated?.y).toBe(9);
+    });
+
+    test("applies the change but fails touching a lineup that no longer exists", async () => {
+      const { lineup, position } = await makeReassignFixture();
+      const member2 = await Member.create({
+        name: "AfterDeleteMember",
+        abbreviation: "AD",
+        UserId: user.id,
+      });
+
+      // sqlite enforces foreign keys on this connection; drop them briefly so
+      // the lineup row can disappear while the position still references it.
+      await db.query("PRAGMA foreign_keys = OFF");
+      await lineup.destroy();
+      await db.query("PRAGMA foreign_keys = ON");
+      expect(await Position.findByPk(position.id)).not.toBeNull();
+
+      await expect(
+        PositionService.update(
+          position.id,
+          null,
+          { MemberId: member2.id },
+          user.id,
+        ),
+      ).rejects.toThrow("No lineup found with ID");
+
+      const reloaded = await Position.findByPk(position.id);
+      expect(reloaded?.MemberId).toBe(member2.id);
+    });
+  });
+
+  describe("update timestamp ordering", () => {
+    async function makeTimestampFixture() {
+      const choreo = await Choreo.create({
+        counts: 8,
+        matType: "cheer",
+        name: "TimestampChoreo",
+        UserId: user.id,
+      });
+      const lineup = await Lineup.create({
+        startCount: 1,
+        endCount: 4,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+      const member = await Member.create({
+        name: "TimestampMember",
+        abbreviation: "TM",
+        UserId: user.id,
+      });
+      const position = await Position.create({
+        x: 1,
+        y: 1,
+        UserId: user.id,
+        LineupId: lineup.id,
+        MemberId: member.id,
+        timeOfManualUpdate: new Date("2026-01-01T00:00:00.000Z"),
+      });
+      return { lineup, position };
+    }
+
+    test("rejects an update older than the stored timestamp", async () => {
+      const { lineup, position } = await makeTimestampFixture();
+
+      await expect(
+        PositionService.update(
+          position.id,
+          lineup.id,
+          { y: 3, timeOfManualUpdate: new Date("2025-06-01T00:00:00.000Z") },
+          user.id,
+        ),
+      ).rejects.toThrow("timeOfManualUpdate is not more recent");
+
+      const unchanged = await Position.findByPk(position.id);
+      expect(unchanged?.y).toBe(1);
+    });
+
+    test("accepts an update newer than the stored timestamp", async () => {
+      const { lineup, position } = await makeTimestampFixture();
+
+      const updated = await PositionService.update(
+        position.id,
+        lineup.id,
+        { y: 4, timeOfManualUpdate: new Date("2026-06-01T00:00:00.000Z") },
+        user.id,
+      );
+
+      expect(updated?.y).toBe(4);
+    });
+  });
+
+  describe("bulkFindOrCreate", () => {
+    async function makeBulkFixture() {
+      const choreo = await Choreo.create({
+        counts: 8,
+        matType: "cheer",
+        name: "BulkFixtureChoreo",
+        UserId: user.id,
+      });
+      const lineup = await Lineup.create({
+        startCount: 1,
+        endCount: 4,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+      const member1 = await Member.create({
+        name: "BulkMember1",
+        abbreviation: "B1",
+        UserId: user.id,
+      });
+      const member2 = await Member.create({
+        name: "BulkMember2",
+        abbreviation: "B2",
+        UserId: user.id,
+      });
+      return { choreo, lineup, member1, member2 };
+    }
+
+    test("creates all positions for a lineup", async () => {
+      const { lineup, member1, member2 } = await makeBulkFixture();
+
+      const result = await PositionService.bulkFindOrCreate(
+        [
+          { x: 1, y: 2, memberId: member1.id },
+          { x: 3, y: 4, memberId: member2.id },
+        ],
+        lineup.id,
+        user.id,
+      );
+
+      expect(result).toHaveLength(2);
+      expect(result.map((position) => position.x)).toEqual([1, 3]);
+      expect(await Position.count({ where: { LineupId: lineup.id } })).toBe(2);
+    });
+
+    test("returns the existing position instead of creating a duplicate", async () => {
+      const { lineup, member1 } = await makeBulkFixture();
+
+      const result = await PositionService.bulkFindOrCreate(
+        [
+          { x: 1, y: 2, memberId: member1.id },
+          { x: 1, y: 2, memberId: member1.id },
+        ],
+        lineup.id,
+        user.id,
+      );
+
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe(result[1].id);
+      expect(await Position.count({ where: { LineupId: lineup.id } })).toBe(1);
+    });
+
+    test("handles an empty positions array", async () => {
+      const { lineup } = await makeBulkFixture();
+
+      const result = await PositionService.bulkFindOrCreate(
+        [],
+        lineup.id,
+        user.id,
+      );
+
+      expect(result).toEqual([]);
+      expect(await Position.count({ where: { LineupId: lineup.id } })).toBe(0);
+    });
+
+    test("throws Lineup not found for an unknown lineup", async () => {
+      const { member1 } = await makeBulkFixture();
+
+      await expect(
+        PositionService.bulkFindOrCreate(
+          [{ x: 1, y: 2, memberId: member1.id }],
+          "no-such-lineup-id",
+          user.id,
+        ),
+      ).rejects.toThrow("Lineup not found");
+    });
+  });
+
+  test("migrateCreatorUpdater backfills creator and updater ids", async () => {
+    const position = await Position.create({ x: 1, y: 1, UserId: user.id });
+    const ownerless = await Position.create({ x: 2, y: 2 });
+    expect(position.creatorId).toBeUndefined();
+
+    await PositionService.migrateCreatorUpdater();
+
+    const backfilled = await Position.findByPk(position.id);
+    expect(backfilled?.creatorId).toBe(user.id);
+    expect(backfilled?.updaterId).toBe(user.id);
+    const untouched = await Position.findByPk(ownerless.id);
+    expect(untouched?.creatorId).toBeNull();
   });
 });

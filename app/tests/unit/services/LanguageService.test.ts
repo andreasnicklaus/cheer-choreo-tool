@@ -57,5 +57,14 @@ describe("LanguageService", () => {
       const locale = LanguageService.loadLanguage(["en", "de", "es"]);
       expect(locale).toBe("es");
     });
+
+    test("should keep the default locale when no language matches", () => {
+      Object.defineProperty(window.navigator, "language", {
+        value: "fr-FR",
+        configurable: true,
+      });
+      const locale = LanguageService.loadLanguage(["en", "de"]);
+      expect(locale).toBe("de");
+    });
   });
 });

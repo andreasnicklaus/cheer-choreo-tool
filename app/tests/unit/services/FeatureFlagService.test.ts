@@ -34,5 +34,19 @@ describe("LineupService", () => {
       );
       warnSpy.mockRestore();
     });
+
+    test("should return false for disabled flags", async () => {
+      const isEnabled = vi.mocked(FeatureFlagService.unleash.isEnabled);
+      isEnabled.mockReturnValue(false);
+
+      try {
+        const result = await FeatureFlagService.isEnabled(
+          FeatureFlagKeys.MOBILE_EDITING
+        );
+        expect(result).toBe(false);
+      } finally {
+        isEnabled.mockReturnValue(true);
+      }
+    });
   });
 });

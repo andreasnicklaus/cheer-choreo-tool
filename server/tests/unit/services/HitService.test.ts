@@ -153,6 +153,48 @@ describe("HitService", () => {
     }
   });
 
+  test("create associates the given members", async () => {
+    const { default: Member } = require("@/db/models/member");
+    const member = await Member.create({
+      name: "CreateMember",
+      abbreviation: "CM",
+    });
+    const choreo = await Choreo.create({
+      name: "test-choreo",
+      counts: 4,
+      matType: "cheer",
+      UserId: user.id,
+    });
+    const result = await HitService.create(
+      "HitWithMembers",
+      2,
+      choreo.id,
+      [member.id],
+      user.id,
+    );
+    expect(result).not.toBeNull();
+    const members = await result!.getMembers();
+    expect(members.map((associated) => associated.id)).toContain(member.id);
+  });
+
+  test("create rejects when the choreography does not exist", async () => {
+    await expect(
+      HitService.create("Ghost", 1, "non-existent-choreo-id", [], user.id),
+    ).rejects.toThrow("not found");
+  });
+
+  test("findOrCreate rejects when the choreography does not exist", async () => {
+    await expect(
+      HitService.findOrCreate(
+        "Ghost",
+        1,
+        "non-existent-choreo-id",
+        [],
+        user.id,
+      ),
+    ).rejects.toThrow("not found");
+  });
+
   test("findOrCreate should find existing hit", async () => {
     const choreo = await Choreo.create({
       name: "test-choreo",
@@ -218,6 +260,35 @@ describe("HitService", () => {
     expect(updatedHit?.name).toBe(newHitName);
   });
 
+  test("update should replace the members of a hit", async () => {
+    const { default: Member } = require("@/db/models/member");
+    const member = await Member.create({
+      name: "UpdateMember",
+      abbreviation: "UM",
+    });
+    const choreo = await Choreo.create({
+      name: "test-choreo",
+      counts: 4,
+      matType: "cheer",
+      UserId: user.id,
+    });
+    const hit = await HitService.findOrCreate(
+      "hitname",
+      1,
+      choreo.id,
+      [],
+      user.id,
+    );
+    const updatedHit = await HitService.update(
+      hit.id,
+      { name: "renamedHit", MemberIds: [member.id] },
+      user.id,
+    );
+    expect(updatedHit?.name).toBe("renamedHit");
+    const members = await updatedHit!.getMembers();
+    expect(members.map((associated) => associated.id)).toEqual([member.id]);
+  });
+
   test("update on non-existing hit should throw", async () => {
     expect(() =>
       HitService.update("non-existing-id", { name: "x" }, user.id),
@@ -247,6 +318,60 @@ describe("HitService", () => {
     expect(() =>
       HitService.remove("non-existing-id", user.id),
     ).rejects.toThrow();
+  });
+
+  describe("bulkCreate", () => {
+    test("creates hits for an existing choreography", async () => {
+      const choreo = await Choreo.create({
+        name: "test-choreo",
+        counts: 4,
+        matType: "cheer",
+        UserId: user.id,
+      });
+      const result = await HitService.bulkCreate(
+        [
+          { name: "PlainHit", count: 1 },
+          { name: "PlainHit2", count: 2 },
+        ],
+        choreo.id,
+        user.id,
+      );
+      expect(result.length).toBe(2);
+      expect(result[0].name).toBe("PlainHit");
+      expect(result[1].name).toBe("PlainHit2");
+    });
+
+    test("creates hits with member associations", async () => {
+      const { default: Member } = require("@/db/models/member");
+      const member = await Member.create({
+        name: "BulkMember",
+        abbreviation: "BM",
+      });
+      const choreo = await Choreo.create({
+        name: "test-choreo",
+        counts: 4,
+        matType: "cheer",
+        UserId: user.id,
+      });
+      const result = await HitService.bulkCreate(
+        [{ name: "MemberHit", count: 3, MemberIds: [member.id] }],
+        choreo.id,
+        user.id,
+      );
+      expect(result.length).toBe(1);
+      const members = await result[0].getMembers();
+      expect(members.map((associated) => associated.id)).toEqual([member.id]);
+    });
+
+    test("throws NotFoundError when the choreography does not exist", async () => {
+      await expect(
+        HitService.bulkCreate(
+          [{ name: "Ghost", count: 1 }],
+          "non-existent-choreo-id",
+          user.id,
+        ),
+      ).rejects.toThrow("not found");
+    });
   });
 
   describe("mcpCreate", () => {

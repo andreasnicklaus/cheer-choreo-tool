@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import ax from "@/services/RequestService";
 import VersionService from "@/services/VersionService";
+import { isPrerender } from "@/utils/isPrerender";
 import { version as packageVersion } from "../../../package.json";
 
 vi.mock("@/services/RequestService", () => ({
@@ -19,6 +20,10 @@ vi.mock("@/services/RequestService", () => ({
     patch: vi.fn(),
     delete: vi.fn(),
   },
+}));
+
+vi.mock("@/utils/isPrerender", () => ({
+  isPrerender: vi.fn(() => false),
 }));
 
 describe("VersionService", () => {
@@ -55,6 +60,14 @@ describe("VersionService", () => {
       ax.get.mockResolvedValueOnce({ data: "1.0.1" });
       const secondResult = await VersionService.getServerVersion();
       expect(secondResult).toEqual(packageVersion);
+    });
+
+    test("should skip the request while prerendering", async () => {
+      vi.mocked(isPrerender).mockReturnValueOnce(true);
+
+      await expect(VersionService.getServerVersion()).resolves.toBeNull();
+
+      expect(ax.get).not.toHaveBeenCalled();
     });
   });
 
@@ -99,6 +112,34 @@ describe("VersionService", () => {
     test("should return false if version tag is unknown", () => {
       const result = VersionService.isVersionNew("unknown-tag");
       expect(result).toBeFalsy();
+    });
+  });
+
+  describe("hasMajorMinorMismatch", () => {
+    test.each([
+      ["1.0", "1.0", false],
+      ["1.0", "2.0", true],
+      ["1.0", "1.0.5", false],
+      ["1.0.0", "1.1", true],
+      ["2.0.1", "2.0.9", false],
+      [" 1.0 ", "1.0", false],
+    ])("compares %s and %s to %s", (a, b, expected) => {
+      expect(VersionService.hasMajorMinorMismatch(a, b)).toBe(expected);
+    });
+
+    test.each([
+      [null, "1.0"],
+      ["1.0", null],
+      [undefined, "1.0"],
+      ["", "1.0"],
+      [null, null],
+    ])("returns false when a version is missing (%s, %s)", (a, b) => {
+      expect(VersionService.hasMajorMinorMismatch(a, b)).toBe(false);
+    });
+
+    test("isVersionMismatch and hasVersionMismatch delegate to the comparison", () => {
+      expect(VersionService.isVersionMismatch("1.0", "2.0")).toBe(true);
+      expect(VersionService.hasVersionMismatch("1.0", "1.0")).toBe(false);
     });
   });
 });

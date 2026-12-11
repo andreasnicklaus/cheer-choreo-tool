@@ -6,6 +6,11 @@ import User from "@/db/models/user";
 import Lineup from "@/db/models/lineup";
 import Member from "@/db/models/member";
 import Choreo from "@/db/models/choreo";
+import db from "@/db/db";
+import {
+  snapshotLineupConflicts,
+  withLineupConflictGuard,
+} from "@/utils/lineupConflictGuard";
 import { LineupConflictError } from "@/utils/errors";
 
 jest.mock("@/plugins/winston", () => ({
@@ -181,5 +186,102 @@ describe("lineup conflict guard", () => {
 
     await expect(LineupService.remove(a.id, user.id)).resolves.not.toThrow();
     expect(await Lineup.findByPk(a.id)).toBeNull();
+  });
+
+  describe("snapshotLineupConflicts", () => {
+    test("returns an empty snapshot when no choreo ids are given", async () => {
+      const snapshot = await db.transaction((transaction) =>
+        snapshotLineupConflicts([], transaction),
+      );
+
+      expect(snapshot.lineupOverlaps.size).toBe(0);
+      expect(snapshot.memberConflicts.size).toBe(0);
+      expect(snapshot.duplicatePositions.size).toBe(0);
+    });
+
+    test("reports a member placed twice in the same lineup as a duplicate", async () => {
+      const choreo = await makeChoreo();
+      const lineup = await Lineup.create({
+        startCount: 1,
+        endCount: 4,
+        UserId: user.id,
+        ChoreoId: choreo.id,
+      });
+      const member = await Member.create({
+        name: "SnapshotDup",
+        abbreviation: "SD",
+        UserId: user.id,
+      });
+      await Position.create({
+        x: 1,
+        y: 2,
+        LineupId: lineup.id,
+        MemberId: member.id,
+        UserId: user.id,
+      });
+      await Position.create({
+        x: 3,
+        y: 4,
+        LineupId: lineup.id,
+        MemberId: member.id,
+        UserId: user.id,
+      });
+
+      const snapshot = await db.transaction((transaction) =>
+        snapshotLineupConflicts([choreo.id], transaction),
+      );
+
+      expect([...snapshot.duplicatePositions]).toEqual([
+        `duplicatePosition:${lineup.id}:${member.id}`,
+      ]);
+      expect(snapshot.lineupOverlaps.size).toBe(0);
+      expect(snapshot.memberConflicts.size).toBe(0);
+    });
+  });
+
+  describe("withLineupConflictGuard entry points", () => {
+    test("runs work directly when no usable choreo id is given", async () => {
+      const result = await withLineupConflictGuard(
+        [null, undefined, ""],
+        async () => "no-lock-work",
+      );
+
+      expect(result).toBe("no-lock-work");
+    });
+
+    test("takes a postgres advisory lock for each guarded choreo", async () => {
+      const originalQuery = db.query.bind(db) as (
+        sql: string,
+        options?: unknown,
+      ) => Promise<unknown>;
+      const getDialectSpy = jest
+        .spyOn(db, "getDialect")
+        .mockReturnValue("postgres");
+      const querySpy = jest.spyOn(db, "query") as unknown as jest.Mock;
+      querySpy.mockImplementation((sql: unknown, options?: unknown) => {
+        if (typeof sql === "string" && sql.includes("pg_advisory_xact_lock")) {
+          return Promise.resolve([]);
+        }
+        return originalQuery(sql as string, options);
+      });
+
+      try {
+        const result = await withLineupConflictGuard(
+          ["choreo-under-lock"],
+          async () => "guarded-result",
+        );
+
+        expect(result).toBe("guarded-result");
+        expect(querySpy).toHaveBeenCalledWith(
+          expect.stringContaining("pg_advisory_xact_lock"),
+          expect.objectContaining({
+            bind: ["lineup-guard:choreo-under-lock"],
+          }),
+        );
+      } finally {
+        getDialectSpy.mockRestore();
+        querySpy.mockRestore();
+      }
+    });
   });
 });

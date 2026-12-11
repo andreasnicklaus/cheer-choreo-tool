@@ -55,6 +55,7 @@ describe("MemberService", () => {
     await Promise.all([
       Member.destroy({ where: {} }),
       SeasonTeam.destroy({ where: {} }),
+      Team.destroy({ where: {} }),
       User.destroy({ where: {} }),
     ]);
   });
@@ -190,5 +191,100 @@ describe("MemberService", () => {
     expect(() =>
       MemberService.remove("non-existing-id", user.id),
     ).rejects.toThrow();
+  });
+
+  test("create throws when the season team does not exist", async () => {
+    await expect(
+      MemberService.create(
+        "TestMember",
+        "Testi",
+        null,
+        "missing-season-team-id",
+        user.id,
+      ),
+    ).rejects.toThrow("SeasonTeam with ID missing-season-team-id not found");
+  });
+
+  test("findOrCreate throws when the season team does not exist", async () => {
+    await expect(
+      MemberService.findOrCreate(
+        "TestMember",
+        "Testi",
+        null,
+        "missing-season-team-id",
+        user.id,
+      ),
+    ).rejects.toThrow("SeasonTeam with ID missing-season-team-id not found");
+  });
+
+  test("update touches the parent team for a member on a season team", async () => {
+    const team = await Team.create({ name: "TouchedTeam", UserId: user.id });
+    const seasonTeam = await SeasonTeam.create({
+      TeamId: team.id,
+      UserId: user.id,
+    });
+    const member = await Member.create({
+      name: "TeamMember",
+      abbreviation: "TM",
+      UserId: user.id,
+      SeasonTeamId: seasonTeam.id,
+    });
+
+    const updated = await MemberService.update(
+      member.id,
+      { nickname: "NewNickname" },
+      user.id,
+    );
+
+    expect(updated?.nickname).toBe("NewNickname");
+    const reloadedTeam = await Team.findByPk(team.id);
+    expect(reloadedTeam?.updaterId).toBe(user.id);
+  });
+
+  test("remove throws when the member does not exist", async () => {
+    await expect(
+      MemberService.remove("non-existing-id", user.id),
+    ).rejects.toThrow("No member found with ID non-existing-id when deleting");
+  });
+
+  test("remove touches the parent team for a member on a season team", async () => {
+    const team = await Team.create({ name: "RemoveTeamT", UserId: user.id });
+    const seasonTeam = await SeasonTeam.create({
+      TeamId: team.id,
+      UserId: user.id,
+    });
+    const member = await Member.create({
+      name: "RemoveTeamMember",
+      abbreviation: "RTM",
+      UserId: user.id,
+      SeasonTeamId: seasonTeam.id,
+    });
+
+    await MemberService.remove(member.id, user.id);
+
+    expect(await Member.findByPk(member.id)).toBeNull();
+    const reloadedTeam = await Team.findByPk(team.id);
+    expect(reloadedTeam?.updaterId).toBe(user.id);
+  });
+
+  test("remove skips the team touch when the season team is gone", async () => {
+    const team = await Team.create({ name: "GoneTeam", UserId: user.id });
+    const seasonTeam = await SeasonTeam.create({
+      TeamId: team.id,
+      UserId: user.id,
+    });
+    const member = await Member.create({
+      name: "OrphanMember",
+      abbreviation: "OM",
+      UserId: user.id,
+      SeasonTeamId: seasonTeam.id,
+    });
+    await seasonTeam.destroy();
+
+    await MemberService.remove(member.id, user.id);
+
+    expect(await Member.findByPk(member.id)).toBeNull();
+    const reloadedTeam = await Team.findByPk(team.id);
+    expect(reloadedTeam?.updaterId).toBeNull();
   });
 });

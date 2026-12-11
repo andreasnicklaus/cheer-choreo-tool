@@ -125,6 +125,19 @@ describe("LineupService", () => {
         ],
       ]);
     });
+
+    test("should return an empty array when there are no proposals", () => {
+      expect(LineupService.filterRejectedProposals([], [])).toEqual([]);
+    });
+
+    test("should drop a single proposal that was rejected", () => {
+      const result = LineupService.filterRejectedProposals(
+        [{ x: 1, y: 1 }],
+        [[{ x: 1, y: 1 }]]
+      );
+
+      expect(result).toEqual([]);
+    });
   });
 
   describe("proposeLineup", () => {
