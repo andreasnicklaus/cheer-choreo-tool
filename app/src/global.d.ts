@@ -1,6 +1,6 @@
 declare global {
   interface Window {
-    _paq: Array<(string | number | boolean)[]>;
+    _paq?: Array<(string | number | boolean)[]>;
   }
 }
 

@@ -35,6 +35,7 @@
 <script lang="ts">
 import Cookies from "js-cookie";
 import { defineComponent } from "vue";
+import { track } from "@/utils/matomoTracking";
 
 const cookieName = "install-dismissed";
 
@@ -78,6 +79,7 @@ export default defineComponent({
     });
 
     window.addEventListener("appinstalled", () => {
+      track("navigation", "PwaInstallAccepted");
       this.installationPrompt = null;
     });
   },
@@ -85,6 +87,7 @@ export default defineComponent({
     async dismiss() {
       Cookies.set(cookieName, "true", { expires: 30 });
       this.installationPrompt = null;
+      track("navigation", "PwaInstallDismissed");
     },
     async install() {
       if (this.installationPrompt?.prompt) {

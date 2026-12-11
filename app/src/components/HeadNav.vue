@@ -277,7 +277,7 @@
             v-for="({ lang, flag, localName }, i) in flags"
             :key="`lang${i}`"
             :value="lang"
-            @click.prevent="() => LanguageService.setLanguage(lang)"
+            @click.prevent="() => setLanguage(lang)"
           >
             <CountryFlag :iso="flag" mode="rounded" class="me-1" />
             <span>{{ localName }}</span>
@@ -486,6 +486,7 @@ import NotificationService from "@/services/NotificationService";
 import toTimeAgo from "@/utils/time";
 import { error, warn } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
+import { track } from "@/utils/matomoTracking";
 import CountryFlag from "vue3-country-flag-icon";
 import { defineAsyncComponent, defineComponent } from "vue";
 import { Choreo, Club, Notification, OwnerAccess, Team, User } from "@/types";
@@ -604,7 +605,13 @@ export default defineComponent({
   },
   methods: {
     toggleTheme() {
+      const theme = this.isDark ? "light" : "dark";
       useTheme().toggleTheme();
+      track("navigation", "ThemeToggled", theme);
+    },
+    setLanguage(language: string) {
+      LanguageService.setLanguage(language);
+      track("navigation", "LocaleSwitched", language);
     },
     load() {
       if (this.$store.state.loggedIn) {
@@ -677,6 +684,7 @@ export default defineComponent({
     },
     selectCurrentClub(id: string) {
       this.$store.commit("setClubId", id);
+      track("account", "ClubSwitched");
     },
     onTeamCreated(team: Team) {
       this.teams.push(team);
@@ -689,6 +697,7 @@ export default defineComponent({
       location.reload();
     },
     share() {
+      track("navigation", "ShareClicked");
       navigator.share(this.shareData);
     },
     loadProfileImage() {
@@ -712,11 +721,13 @@ export default defineComponent({
     },
     markNotificationAsRead(notificationId: string) {
       NotificationService.markAsRead(notificationId).then(() => {
+        track("navigation", "NotificationRead");
         this.loadNotifications();
       });
     },
     deleteNotification(notificationId: string) {
       NotificationService.delete(notificationId).then(() => {
+        track("navigation", "NotificationDeleted");
         this.loadNotifications();
       });
     },

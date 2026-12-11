@@ -114,6 +114,7 @@ import ERROR_CODES from "@/utils/error_codes";
 import { isPrerender } from "@/utils/isPrerender";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
+import { track } from "@/utils/matomoTracking";
 
 const feedbackDeclinedCookieName = "feedback-declined";
 
@@ -196,6 +197,7 @@ export default defineComponent({
       this.stopShowTimer();
       FeedbackService.sendFeedback(this.stars + 1, this.feedbackText).then(
         () => {
+          track("navigation", "FeedbackSubmitted", undefined, this.stars + 1);
           this.$emit("feedbackSent", {
             stars: this.stars,
             feedbackText: this.feedbackText,
@@ -214,6 +216,7 @@ export default defineComponent({
     closeWithoutSending() {
       this.stopShowTimer();
       Cookies.set(feedbackDeclinedCookieName, "true", { expires: 30 });
+      track("navigation", "FeedbackDeclined");
       this.close();
     },
     close() {

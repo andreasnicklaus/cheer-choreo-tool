@@ -81,6 +81,7 @@
                 (choreo ? `${choreo.name}` : 'video') +
                 selectedDownloadOption.ext
               "
+              @click="trackDownload"
             >
               <IBiDownload />
               {{ $t("download") }} {{ selectedDownloadOption.name }}
@@ -123,6 +124,7 @@
 <script lang="ts">
 import { defineComponent, PropType } from "vue";
 import { BModal } from "bootstrap-vue-next";
+import { track } from "@/utils/matomoTracking";
 
 interface DownloadOption {
   id: string;
@@ -193,6 +195,9 @@ export default defineComponent({
     selectDownloadOption(optionId: string) {
       this.selectedDownloadOptionId = optionId;
       this.$emit("downloadOptionChanged", optionId);
+    },
+    trackDownload() {
+      track("export", "VideoDownloaded", this.selectedDownloadOption.id);
     },
   },
 });

@@ -103,6 +103,7 @@
 
 <script lang="ts">
 import ClubService from "@/services/ClubService";
+import { track } from "@/utils/matomoTracking";
 import UserAccessService from "@/services/UserAccessService";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
@@ -234,6 +235,7 @@ export default defineComponent({
     createAndSelectClub() {
       const ownerId = this.selectedOwnerId || null;
       ClubService.create(this.newClubName as string, ownerId).then((club) => {
+        track("account", "ClubCreated");
         this.$store.commit("setClubId", club.id);
         this.$emit("clubCreated", club);
       });

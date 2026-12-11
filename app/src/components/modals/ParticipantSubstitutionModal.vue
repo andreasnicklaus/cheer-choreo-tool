@@ -53,6 +53,7 @@
 
 <script lang="ts">
 import ChoreoService from "@/services/ChoreoService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent, PropType } from "vue";
 import { BModal } from "bootstrap-vue-next";
 import type { Choreo, Member, Participant } from "@/types";
@@ -152,6 +153,11 @@ export default defineComponent({
         this.memberToReplaceId as unknown as string,
         this.memberToSubInId as unknown as string
       ).then((choreo) => {
+        track(
+          "editor",
+          "ParticipantSubstituted",
+          this.memberToReplaceId ? "subOut" : "subIn"
+        );
         this.$emit("substitution", choreo);
       });
     },

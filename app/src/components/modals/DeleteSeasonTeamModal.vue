@@ -19,6 +19,7 @@
 
 <script lang="ts">
 import SeasonTeamService from "@/services/SeasonTeamService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 
@@ -53,6 +54,7 @@ export default defineComponent({
     },
     deleteSeasonTeam() {
       SeasonTeamService.remove(this.deleteSeasonTeamId!).then(() => {
+        track("account", "SeasonDeleted");
         this.$emit("seasonTeamDeleted", this.deleteSeasonTeamId);
       });
     },

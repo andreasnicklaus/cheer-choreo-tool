@@ -79,6 +79,7 @@
 
 <script lang="ts">
 import MemberService from "@/services/MemberService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent, PropType } from "vue";
 import type { Team, Member } from "@/types";
 
@@ -234,6 +235,7 @@ export default defineComponent({
               : ""),
           seasonTeam.id
         ).then((member) => {
+          track("account", "MemberCreated");
           this.$emit("memberCreated", member);
         });
       else {
@@ -247,6 +249,7 @@ export default defineComponent({
               : undefined),
         };
         MemberService.update(this.editMemberId, data).then((member) => {
+          track("account", "MemberEdited");
           this.$emit("memberUpdated", member);
         });
       }

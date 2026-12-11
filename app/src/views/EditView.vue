@@ -202,7 +202,11 @@
               <BDropdownDivider />
               <BDropdownGroup :header="$t('editView.bearbeitung')">
                 <BDropdownText style="width: 250px" @click.stop>
-                  <BFormCheckbox v-model="snapping" switch>
+                  <BFormCheckbox
+                    v-model="snapping"
+                    switch
+                    @update:model-value="trackEditorSetting('snapping')"
+                  >
                     {{
                       $t(
                         "editView.positionen-horizontal-und-vertikal-ausrichten"
@@ -211,12 +215,22 @@
                   </BFormCheckbox>
                 </BDropdownText>
                 <BDropdownText style="width: 250px" @click.stop>
-                  <BFormCheckbox v-model="proposalEnabled" switch>
+                  <BFormCheckbox
+                    v-model="proposalEnabled"
+                    switch
+                    @update:model-value="trackEditorSetting('aiProposal')"
+                  >
                     {{ $t("editView.propose-positions") }}
                   </BFormCheckbox>
                 </BDropdownText>
                 <BDropdownText @click.stop>
-                  <BFormCheckbox v-model="moveWithCountEdit" switch>
+                  <BFormCheckbox
+                    v-model="moveWithCountEdit"
+                    switch
+                    @update:model-value="
+                      trackEditorSetting('moveWithCountEdit')
+                    "
+                  >
                     {{ $t("editView.beim-bearbeiten-den-count-mitwechseln") }}
                   </BFormCheckbox>
                 </BDropdownText>
@@ -328,7 +342,7 @@
               @click.stop="
                 () => {
                   proposalEnabled = false;
-                  rejectProposedLineup();
+                  rejectProposedLineup(undefined, true);
                 }
               "
               >{{ $t("editView.reject-and-disable") }}</BDropdownItem
@@ -354,7 +368,7 @@
           v-if="choreo && choreo.Hits"
           :count="count"
           :choreo="choreo"
-          @set-counter="setCounter"
+          @set-counter="onCountSheetNavigation"
           @open-create-hit-modal="openCreateHitModal"
         />
       </BTab>
@@ -537,6 +551,7 @@ import { roundToDecimals, clamp } from "@/utils/numbers";
 import FeatureFlagService from "@/services/FeatureFlagService";
 import { FeatureFlagKeys } from "@/services/FeatureFlagService";
 import { canWrite, canDelete } from "@/utils/permissions";
+import { track } from "@/utils/matomoTracking";
 import type {
   Choreo,
   Lineup,
@@ -808,6 +823,9 @@ export default defineComponent({
     });
   },
   methods: {
+    onCountSheetNavigation(count: number) {
+      this.setCounter(count, "cell");
+    },
     loadChoreo() {
       this.loading = true;
       if (this.choreoId) {
@@ -816,6 +834,7 @@ export default defineComponent({
             if (!choreo) return;
 
             this.choreo = choreo;
+            track("editor", "EditorOpened");
 
             if (choreo.Lineups.length == 0 && choreo.Hits.length == 0)
               (this.$refs.howToModal as InstanceType<typeof HowToModal>).open();
@@ -1049,18 +1068,19 @@ export default defineComponent({
 
       switch (event.code) {
         case "ArrowLeft":
-          if (this.count > 0) this.setCounter(this.count - 1);
+          if (this.count > 0) this.setCounter(this.count - 1, "keyboard");
           break;
         case "ArrowRight":
           if (this.choreo && this.count < this.choreo.counts - 1)
-            this.setCounter(this.count + 1);
+            this.setCounter(this.count + 1, "keyboard");
           break;
         case "ArrowDown":
           if (this.choreo && this.count < this.choreo.counts - 8)
-            this.setCounter(this.count + 8);
+            this.setCounter(this.count + 8, "keyboard");
           break;
         case "ArrowUp":
-          if (this.choreo && this.count > 7) this.setCounter(this.count - 8);
+          if (this.choreo && this.count > 7)
+            this.setCounter(this.count - 8, "keyboard");
           break;
         case "KeyH":
         case "KeyN":
@@ -1077,7 +1097,7 @@ export default defineComponent({
         default:
       }
     },
-    setCounter(count: number) {
+    setCounter(count: number, source?: "toolbar" | "keyboard" | "cell") {
       // the order does matter!
       // 1. store the old positions for animation
       // 2. persist the inflight position updates in the local choreo copy and reset the object
@@ -1085,6 +1105,7 @@ export default defineComponent({
       const oldPositions = this.currentPositions;
       this.resetPositionUpdates();
       this.count = count;
+      if (source) track("editor", "CountNavigated", source);
 
       if (this.$refs.Mat)
         (this.$refs.Mat as InstanceType<typeof Mat>).animatePositions(
@@ -1121,17 +1142,20 @@ export default defineComponent({
     },
     playPause() {
       if (!this.playInterval) {
+        track("editor", "PlaybackStarted");
         this.playInterval = setInterval(() => {
           if (this.choreo && this.count + 1 < this.choreo.counts) {
             this.setCounter(this.count + 1);
           } else {
             if (this.playInterval) clearInterval(this.playInterval);
             this.playInterval = null;
+            track("editor", "PlaybackStopped");
           }
         }, this.transitionMs);
       } else {
         clearInterval(this.playInterval);
         this.playInterval = null;
+        track("editor", "PlaybackStopped");
       }
     },
     countToString(count: number) {
@@ -1141,6 +1165,7 @@ export default defineComponent({
       if (!this.choreoId || !this.choreo) return;
       this.choreo.name = nameNew;
       ChoreoService.changeName(this.choreoId, nameNew).then(() => {
+        track("editor", "ChoreoRenamed");
         if (this.choreo?.name) this.choreo.name = nameNew;
         this.setLastUpdaterToMe();
         this.showSuccessMessage();
@@ -1162,11 +1187,13 @@ export default defineComponent({
     },
     onCountUpdate(counts: number) {
       if (this.choreo?.counts) this.choreo.counts = counts;
+      track("editor", "ChoreoLengthChanged");
       this.setLastUpdaterToMe();
       this.showSuccessMessage();
     },
     onMatTypeUpdate(matType: string) {
       if (this.choreo?.matType) this.choreo.matType = matType;
+      track("editor", "MatLayoutChanged");
       this.setLastUpdaterToMe();
       this.showSuccessMessage();
     },
@@ -1180,6 +1207,7 @@ export default defineComponent({
       (this.$refs.createHitModal as InstanceType<typeof CreateHitModal>).open();
     },
     onHitCreated(hit: Hit) {
+      track("editor", "HitCreated");
       let hitsCopy = this.choreo?.Hits;
       if (!hitsCopy) hitsCopy = [];
       hitsCopy.push(hit);
@@ -1224,19 +1252,22 @@ export default defineComponent({
       );
     },
     skipToStart() {
-      this.setCounter(0);
+      this.setCounter(0, "toolbar");
       this.countStartButtonHasNeverBeenUsed = false;
     },
     previousCount() {
-      this.setCounter(this.count - 1);
+      this.setCounter(this.count - 1, "toolbar");
       this.countBackButtonHasNeverBeenUsed = false;
     },
     nextCount() {
-      this.setCounter(this.count + 1);
+      this.setCounter(this.count + 1, "toolbar");
       this.countNextButtonHasNeverBeenUsed = false;
     },
     skipToEnd() {
-      this.setCounter(this.choreo?.counts ? this.choreo.counts - 1 : 0);
+      this.setCounter(
+        this.choreo?.counts ? this.choreo.counts - 1 : 0,
+        "toolbar"
+      );
       this.countEndButtonHasNeverBeenUsed = false;
     },
     subOutParticipant(MemberId: string) {
@@ -1256,6 +1287,7 @@ export default defineComponent({
     removeParticipant(MemberId: string) {
       if (!this.choreoId || !this.choreo) return;
       ChoreoService.removeParticipant(this.choreoId, MemberId).then(() => {
+        track("editor", "ParticipantRemoved");
         if (this.choreo && this.choreo.Participants)
           this.choreo.Participants = this.choreo.Participants.filter(
             (p) => p.id != MemberId
@@ -1274,6 +1306,7 @@ export default defineComponent({
       );
 
       ChoreoService.addParticipant(this.choreoId, MemberId, color).then(() => {
+        track("editor", "ParticipantAdded");
         if (!this.choreo?.SeasonTeam?.Members) return;
         const member = this.choreo.SeasonTeam.Members.find(
           (m) => m.id == MemberId
@@ -1301,6 +1334,7 @@ export default defineComponent({
         participantId,
         color
       ).then(() => {
+        track("editor", "ParticipantColorChanged");
         if (this.choreo?.Participants) {
           const foundParticipant = (
             this.choreo.Participants as Participant[]
@@ -1445,6 +1479,7 @@ export default defineComponent({
       const proposals = [...this.proposedPositions];
       const first = proposals[0];
       if (!first) return;
+      track("editor", "AiProposalAccepted");
       await this.onPositionChange(
         first.MemberId,
         first.x,
@@ -1464,12 +1499,17 @@ export default defineComponent({
       this.showSuccessMessage(this.$t("lineup", 1));
       this.updateProposedPositions();
     },
-    rejectProposedLineup(event?: MouseEvent) {
+    rejectProposedLineup(event?: MouseEvent, rejectedAndDisabled = false) {
       const target = event?.target;
       if (target instanceof HTMLElement && target.closest(".dropdown-toggle"))
         return;
       this.rejectedPositionProposals.push(this.proposedPositions);
       this.proposedPositions = [];
+      track(
+        "editor",
+        "AiProposalRejected",
+        rejectedAndDisabled ? "rejectedAndDisabled" : undefined
+      );
     },
     calculateMovementsForCurrentlyPositionedMembers(
       currentlyPositionedMembers: Member[]
@@ -1658,7 +1698,11 @@ export default defineComponent({
       return proposedPositions;
     },
     openHowToModal() {
+      track("editor", "InstructionsOpened");
       (this.$refs.howToModal as InstanceType<typeof HowToModal>).open();
+    },
+    trackEditorSetting(setting: string) {
+      track("editor", "EditorSettingToggled", setting);
     },
     openChangeChoreoLengthModal() {
       (

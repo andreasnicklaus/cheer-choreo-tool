@@ -19,6 +19,7 @@
 
 <script lang="ts">
 import MemberService from "@/services/MemberService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 
@@ -53,6 +54,7 @@ export default defineComponent({
     },
     deleteMember() {
       MemberService.remove(this.deleteMemberId!).then(() => {
+        track("account", "MemberRemoved");
         this.$emit("memberDeleted", this.deleteMemberId);
       });
     },

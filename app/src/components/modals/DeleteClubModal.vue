@@ -19,6 +19,7 @@
 
 <script lang="ts">
 import ClubService from "@/services/ClubService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 
@@ -53,6 +54,7 @@ export default defineComponent({
     },
     deleteClub() {
       ClubService.remove(this.deleteClubId!).then(() => {
+        track("account", "ClubDeleted");
         this.$emit("clubDeleted", this.deleteClubId);
       });
     },

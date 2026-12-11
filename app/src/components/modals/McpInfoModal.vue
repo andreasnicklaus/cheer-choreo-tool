@@ -87,6 +87,7 @@ import { defineComponent } from "vue";
 import { BModal } from "bootstrap-vue-next";
 import { getApiDomain } from "@/services/RequestService";
 import AuthService from "@/services/AuthService";
+import { track } from "@/utils/matomoTracking";
 import { error } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 
@@ -192,6 +193,7 @@ Authorization: ${this.bearerToken}
       this.token = null;
       try {
         const result = await AuthService.generateMcpToken(this.tokenExpiry);
+        track("account", "McpTokenGenerated");
         this.token = result.token;
       } catch (e: unknown) {
         error(e, ERROR_CODES.UNKNOWN);

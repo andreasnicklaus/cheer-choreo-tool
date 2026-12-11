@@ -217,6 +217,7 @@
 
 <script lang="ts">
 import LineupService from "@/services/LineupService";
+import { track } from "@/utils/matomoTracking";
 import PositionService from "@/services/PositionService";
 import { defineComponent, PropType } from "vue";
 import { BModal } from "bootstrap-vue-next";
@@ -411,6 +412,7 @@ export default defineComponent({
           lineup.Positions = positionsCopy;
 
           lineupCopy.push(lineup);
+          track("editor", "LineupCreated");
           this.$emit("updateLineups", lineupCopy);
         });
       });

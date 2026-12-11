@@ -907,6 +907,7 @@ import { useHead } from "@unhead/vue";
 import { useI18n } from "vue-i18n";
 import { emailRegex } from "@/utils/validation";
 import { canWrite, canDelete } from "@/utils/permissions";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent } from "vue";
 import FeatureFlagService, {
   FeatureFlagKeys,
@@ -1259,16 +1260,19 @@ export default defineComponent({
     },
     updateAccess(id: string, data: Partial<ChildAccess>) {
       UserAccessService.update(id, data).then(() => {
+        track("account", "AccessUpdated");
         this.loadUserAccess();
       });
     },
     removeAccess(id: string) {
       UserAccessService.remove(id).then(() => {
+        track("account", "AccessRemoved");
         this.loadUserAccess();
       });
     },
     acceptAccess(id: string) {
       UserAccessService.accept(id).then(() => {
+        track("account", "AccessAccepted");
         this.loadUserAccess();
         this.$store.dispatch("loadUserInfo");
         this.loadClubs();
@@ -1276,6 +1280,7 @@ export default defineComponent({
     },
     declineAccess(id: string) {
       UserAccessService.decline(id).then(() => {
+        track("account", "AccessDeclined");
         this.loadUserAccess();
       });
     },
@@ -1307,6 +1312,7 @@ export default defineComponent({
     },
     selectCurrentClub(id: string) {
       this.$store.commit("setClubId", id);
+      track("account", "ClubSwitched");
     },
     saveSettings() {
       if (!this.tracking) {
@@ -1337,6 +1343,7 @@ export default defineComponent({
       this.clubLogoDeletion = false;
     },
     saveUserInfo() {
+      const profilePictureUploaded = Boolean(this.newProfilePicture);
       const queries = [];
       if (this.profilePictureDeletion) {
         queries.push(AuthService.deleteProfilePicture());
@@ -1349,6 +1356,9 @@ export default defineComponent({
 
       Promise.all(queries)
         .then(() => {
+          track("account", "UserInfoSaved");
+          if (profilePictureUploaded)
+            track("account", "ProfilePictureUploaded");
           this.init();
 
           log("Your user information was saved!");
@@ -1373,6 +1383,7 @@ export default defineComponent({
     },
     saveClubInfo() {
       if (!this.currentClub) return;
+      const clubLogoUploaded = Boolean(this.newClubLogo);
       const queries = [];
       if (this.clubLogoDeletion) {
         queries.push(ClubService.deleteClubLogo(this.currentClub.id));
@@ -1389,6 +1400,8 @@ export default defineComponent({
 
       Promise.all(queries)
         .then(() => {
+          track("account", "ClubInfoSaved");
+          if (clubLogoUploaded) track("account", "ClubLogoUploaded");
           this.init();
 
           log("Your club information was saved!");

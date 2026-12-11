@@ -47,6 +47,7 @@
 <script lang="ts">
 import Cookies from "js-cookie";
 import { defineComponent } from "vue";
+import { track } from "@/utils/matomoTracking";
 
 const cookieName = "mtm_consent";
 const dismissCookieName = "consent-dismissed";
@@ -77,11 +78,13 @@ export default defineComponent({
   methods: {
     consent() {
       this.showConsentWindow = false;
-      window._paq.push(["rememberConsentGiven"]);
+      window._paq?.push(["rememberConsentGiven"]);
+      track("navigation", "ConsentGiven");
     },
     closeWithoutConsent() {
       this.showConsentWindow = false;
       Cookies.set(dismissCookieName, "true", { expires: 1 });
+      track("navigation", "ConsentDismissed");
     },
   },
 });

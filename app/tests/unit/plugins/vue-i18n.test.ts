@@ -34,6 +34,8 @@ describe("vue-i18n locale selection", () => {
   });
 
   test("keeps the default locale when the browser language is unsupported", async () => {
+    window.history.replaceState({}, "", "/");
+
     Object.defineProperty(window.navigator, "language", {
       value: "fr-FR",
       configurable: true,

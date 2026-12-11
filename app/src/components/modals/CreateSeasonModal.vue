@@ -151,6 +151,7 @@
 
 <script lang="ts">
 import SeasonService from "@/services/SeasonService";
+import { track } from "@/utils/matomoTracking";
 import SeasonTeamService from "@/services/SeasonTeamService";
 import { defineComponent, PropType } from "vue";
 import { BModal } from "bootstrap-vue-next";
@@ -475,6 +476,7 @@ export default defineComponent({
             season.id,
             this.newSeasonMemberIds
           ).then((seasonTeam) => {
+            track("account", "SeasonCreated");
             this.$emit("seasonTeamCreated", seasonTeam);
           });
         });

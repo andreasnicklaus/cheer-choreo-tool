@@ -77,6 +77,29 @@ test.describe("Not yet logged in", () => {
     await loginPage.iClickOnLoginButton();
     await loginPage.iCheckErrorAlert();
   });
+  test("tracks failed login attempts in Matomo", async ({ page }) => {
+    const trackingRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("matomo.php"))
+        trackingRequests.push(`${request.url()} ${request.postData() ?? ""}`);
+    });
+
+    await page.evaluate(() => localStorage.removeItem("isTestEnvironment"));
+    await page.reload();
+    await page.getByRole("button", { name: "Consent" }).click();
+
+    await mockLoginRequest(page);
+    await loginPage.iInputUserName("newUserName");
+    await loginPage.iInputPassword("falsePassword", "Log in");
+    await loginPage.iClickOnLoginButton();
+    await loginPage.iCheckErrorAlert();
+
+    await expect
+      .poll(() =>
+        trackingRequests.some((request) => request.includes("LoginFailed"))
+      )
+      .toBe(true);
+  });
   test("should redirect to redirectUrl after login", async () => {
     await mockDefaultStartRequests(loginPage.page);
     await mockLoginRequest(loginPage.page);

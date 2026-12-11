@@ -237,6 +237,7 @@
         :href="`${backendDomain}/auth/google`"
         :disabled="loading"
         class="google-login-button"
+        @click="trackSocialLogin('google')"
       >
         <!-- <div class="gsi-material-button-icon"> -->
         <svg
@@ -274,6 +275,7 @@
         :href="`${backendDomain}/auth/github`"
         :disabled="loading"
         class="github-login-button"
+        @click="trackSocialLogin('github')"
       >
         <IBiGithub class="mb-1 me-1 github-icon" />
         {{ $t("auth.signInWithGithub") }}
@@ -284,6 +286,7 @@
         :href="`${backendDomain}/auth/facebook`"
         :disabled="loading"
         class="facebook-login-button"
+        @click="trackSocialLogin('facebook')"
       >
         <IBiFacebook class="mb-1 me-1 facebook-icon" />
         {{ $t("auth.signInWithFacebook") }}
@@ -302,6 +305,7 @@
 <script lang="ts">
 import { useHead } from "@unhead/vue";
 import { computed } from "vue";
+import { track, trackGoal } from "@/utils/matomoTracking";
 import { useI18n } from "vue-i18n";
 import ConfirmEmailModal from "@/components/modals/ConfirmEmailModal.vue";
 import PasswordResetModal from "@/components/modals/PasswordResetModal.vue";
@@ -431,10 +435,11 @@ export default defineComponent({
     if (query?.sso)
       AuthService.ssoLogin(query.sso as string)
         .then(() => {
-          window._paq.push(["trackGoal", 2]);
+          trackGoal(2);
           this.redirect();
         })
         .catch((e) => {
+          track("auth", "LoginFailed");
           error(e, ERROR_CODES.SSO_LOGIN_FAILED);
           this.showFailMessage(e.response?.data);
         });
@@ -580,7 +585,7 @@ export default defineComponent({
       AuthService.login(this.username, this.password)
         .then(() => {
           this.loading = false;
-          window._paq.push(["trackGoal", 2]);
+          trackGoal(2);
           this.$router
             .push(
               (this.$route.query?.redirectUrl as string) ||
@@ -594,6 +599,7 @@ export default defineComponent({
             });
         })
         .catch((e) => {
+          track("auth", "LoginFailed");
           error(e, ERROR_CODES.LOGIN_FAILED);
           this.loading = false;
           if (e.status == 400 && e.response?.data?.type == "EmailUnconfirmed")
@@ -623,7 +629,7 @@ export default defineComponent({
       AuthService.register(this.username, this.password, this.email)
         .then(() => {
           this.loading = false;
-          window._paq.push(["trackGoal", 3]);
+          trackGoal(3);
           // this.$refs.confirmEmailModal.open();
           this.$router
             .push(
@@ -653,6 +659,7 @@ export default defineComponent({
       ).open();
     },
     onPasswordReset() {
+      track("auth", "PasswordResetRequested");
       log("A password link was sent to your email address. Check your inbox!");
       MessagingService.showSuccess(
         this.$t("login.login-link-was-sent"),
@@ -661,6 +668,9 @@ export default defineComponent({
           autoHideDelay: 5_000,
         }
       );
+    },
+    trackSocialLogin(provider: string) {
+      track("auth", "SocialLoginClicked", provider);
     },
   },
 });

@@ -30,9 +30,9 @@ if (!isPrerender())
 app.mount("#app");
 
 if (!isPrerender()) {
-  window._paq.push(["requireConsent"]);
-  window._paq.push(["trackPageView"]);
-  window._paq.push(["enableHeartBeatTimer"]);
+  window._paq?.push(["requireConsent"]);
+  window._paq?.push(["trackPageView"]);
+  window._paq?.push(["enableHeartBeatTimer"]);
 
   // Self-heal a client that is still running an older precached bundle.
   reloadIfUiIsStale();

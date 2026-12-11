@@ -71,6 +71,7 @@
 <script lang="ts">
 import SeasonService from "@/services/SeasonService";
 import TeamService from "@/services/TeamService";
+import { track } from "@/utils/matomoTracking";
 import { defineComponent, PropType } from "vue";
 import type { Season } from "@/types";
 import type { OwnerAccess } from "@/types";
@@ -243,7 +244,10 @@ export default defineComponent({
         this.$store.state.clubId,
         this.seasonId!,
         ownerId
-      ).then((team) => this.$emit("teamCreated", team));
+      ).then((team) => {
+        track("account", "TeamCreated");
+        this.$emit("teamCreated", team);
+      });
     },
   },
 });
