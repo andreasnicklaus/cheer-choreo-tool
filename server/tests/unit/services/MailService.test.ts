@@ -219,6 +219,76 @@ describe("MailService", () => {
     );
   });
 
+  test("sendContactMessage sends the message to every admin address", async () => {
+    await MailService.sendContactMessage(
+      "Sender Name",
+      "sender@example.com",
+      "Broken lineup",
+      "The lineup editor crashes.",
+      "bug",
+      null,
+      "de",
+    );
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail).toHaveBeenCalledWith(
+      "admin@example.com",
+      "i18nTranslation Broken lineup",
+      "newContactMessage.ejs",
+      {
+        name: "Sender Name",
+        email: "sender@example.com",
+        subject: "Broken lineup",
+        message: "The lineup editor crashes.",
+        category: "bug",
+        user: null,
+        messageLocale: "de",
+        frontendDomain: "Frontend-Domain",
+      },
+      [
+        {
+          cid: "choreo-planer-icon",
+          filename: "logo.png",
+          path: "https://www.choreo-planer.de/Icon.png",
+        },
+      ],
+      "en",
+    );
+  });
+
+  test("sendContactNotification sends a copy to the sender", async () => {
+    await MailService.sendContactNotification(
+      "Sender Name",
+      "sender@example.com",
+      "Feature request",
+      "Please add dark mode.",
+      "feedback",
+      "de",
+    );
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail).toHaveBeenCalledWith(
+      "sender@example.com",
+      "i18nTranslation Feature request",
+      "newContactNotification.ejs",
+      {
+        name: "Sender Name",
+        email: "sender@example.com",
+        subject: "Feature request",
+        message: "Please add dark mode.",
+        category: "feedback",
+        locale: "de",
+        frontendDomain: "Frontend-Domain",
+      },
+      [
+        {
+          cid: "choreo-planer-icon",
+          filename: "logo.png",
+          path: "https://www.choreo-planer.de/Icon.png",
+        },
+      ],
+      "en",
+    );
+  });
+
   test("sendNotificationNotice calls nodeMailer.sendMail", async () => {
     expect(() =>
       MailService.sendNotificationNotice(

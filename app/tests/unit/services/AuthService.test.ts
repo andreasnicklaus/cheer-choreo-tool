@@ -43,6 +43,17 @@ describe("AuthService", () => {
       AuthService.logout();
       expect(router.push).toHaveBeenCalledTimes(1);
     });
+    test("should not route if the current route is public", () => {
+      router.currentRoute.value.meta.private = false;
+      try {
+        localStorage.setItem("choreo-planer-token", "test-token");
+        AuthService.logout();
+        expect(router.push).not.toHaveBeenCalled();
+        expect(localStorage.getItem("choreo-planer-token")).toBeNull();
+      } finally {
+        router.currentRoute.value.meta.private = true;
+      }
+    });
   });
 
   describe("login", () => {

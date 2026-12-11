@@ -454,4 +454,139 @@ describe("ChoreoService", () => {
     expect(typeof trend).toBe("number");
     expect(trend).toBe(2);
   });
+
+  describe("choreo lookup races", () => {
+    test("findById throws when the choreo vanishes between the two reads", async () => {
+      const choreo = await Choreo.create({
+        name: "VanishingChoreo",
+        counts: 4,
+        matType: "cheer",
+        UserId: user.id,
+      });
+      // findByPk delegates to findOne internally, so only the second,
+      // include-bearing read (the one inside findById) is forced to miss.
+      const originalFindOne = Choreo.findOne.bind(Choreo);
+      const findOneSpy = jest.spyOn(Choreo, "findOne").mockImplementation(((
+        options?: object,
+      ) => {
+        if (options && "include" in options) {
+          return Promise.resolve(null);
+        }
+        return originalFindOne(options as never);
+      }) as never);
+
+      try {
+        await expect(
+          ChoreoService.findById(choreo.id, user.id),
+        ).rejects.toThrow(`Choreo with ID ${choreo.id} not found`);
+        expect(await Choreo.findByPk(choreo.id)).not.toBeNull();
+      } finally {
+        findOneSpy.mockRestore();
+      }
+    });
+
+    test("addParticipant throws when the first choreo lookup returns nothing", async () => {
+      const choreo = await Choreo.create({
+        name: "NoChoreoChoreo",
+        counts: 4,
+        matType: "cheer",
+        UserId: user.id,
+      });
+      const member = await Member.create({
+        name: "RaceMember",
+        abbreviation: "RM",
+        UserId: user.id,
+      });
+      const findByIdSpy = jest
+        .spyOn(ChoreoService, "findById")
+        .mockResolvedValueOnce(null as unknown as Choreo);
+
+      try {
+        await expect(
+          ChoreoService.addParticipant(choreo.id, member.id, user.id),
+        ).rejects.toThrow(`Choreo with ID ${choreo.id} not found`);
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+
+    test("addParticipant throws when the second choreo lookup returns nothing", async () => {
+      const choreo = await Choreo.create({
+        name: "SecondLookupChoreo",
+        counts: 4,
+        matType: "cheer",
+        UserId: user.id,
+      });
+      const member = await Member.create({
+        name: "RaceMember2",
+        abbreviation: "R2",
+        UserId: user.id,
+      });
+      const findByIdSpy = jest
+        .spyOn(ChoreoService, "findById")
+        .mockResolvedValueOnce(choreo)
+        .mockResolvedValueOnce(null as unknown as Choreo);
+
+      try {
+        await expect(
+          ChoreoService.addParticipant(choreo.id, member.id, user.id),
+        ).rejects.toThrow(`Choreo with ID ${choreo.id} not found`);
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+  });
+
+  test("replaceParticipant moves hit membership to the new member", async () => {
+    const choreo = await Choreo.create({
+      name: "HitReplaceChoreo",
+      counts: 4,
+      matType: "cheer",
+      UserId: user.id,
+    });
+    const member1 = await Member.create({
+      name: "HitMember1",
+      abbreviation: "H1",
+      UserId: user.id,
+    });
+    const member2 = await Member.create({
+      name: "HitMember2",
+      abbreviation: "H2",
+      UserId: user.id,
+    });
+    await ChoreoService.addParticipant(
+      choreo.id,
+      member1.id,
+      user.id,
+      false,
+      "#FF1493",
+    );
+    const hit = await Hit.create({
+      name: "Pose",
+      count: 0,
+      ChoreoId: choreo.id,
+      UserId: user.id,
+    });
+    await hit.addMember(member1.id);
+
+    await expect(
+      ChoreoService.replaceParticipant(
+        choreo.id,
+        member2.id,
+        member1.id,
+        user.id,
+      ),
+    ).resolves.toBeDefined();
+
+    const reloaded = await Hit.findOne({
+      where: { id: hit.id },
+      include: "Members",
+    });
+    expect(reloaded?.Members.map((m) => m.id)).toEqual([member2.id]);
+    expect(
+      await ChoreoParticipation.findOne({
+        where: { MemberId: member2.id, ChoreoId: choreo.id },
+      }),
+    ).not.toBeNull();
+  });
 });

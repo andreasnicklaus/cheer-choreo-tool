@@ -26,12 +26,15 @@ jobs:
             server:
               - 'server/**'
               - '.github/workflows/server.yml'
+              - '.github/scripts/publish-coverage-badge.mjs'
 
   test-unit:
     needs: detect-changes
     if: needs.detect-changes.outputs.serverChanged == 'true'
     timeout-minutes: 60
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
 
     defaults:
       run:
@@ -55,6 +58,27 @@ jobs:
           name: jest-coverage-report
           path: "server/coverage/"
           retention-days: 30
+
+  publish-coverage:
+    needs: [detect-changes, test-unit]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: ./server
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: jest-coverage-report
+          path: server/coverage
+      - name: Publish coverage badge data
+        run: node "$GITHUB_WORKSPACE/.github/scripts/publish-coverage-badge.mjs" server coverage/coverage-summary.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   docker-build:
     needs: detect-changes

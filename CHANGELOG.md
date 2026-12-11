@@ -7,6 +7,7 @@
 ### Added
 
 - Added season-grouped choreography cards, fuzzy search, and the ability to start a season without selecting a team first (#672).
+- Added 90% coverage thresholds for the app and server, expanded behavior tests, and live README coverage badges (#695).
 
 ### Changed
 

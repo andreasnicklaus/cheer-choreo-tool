@@ -172,4 +172,165 @@ describe("NotificationService", () => {
     });
     expect(await NotificationService.getReadPercentage()).toBe(50);
   });
+
+  test("getCount returns the number of notifications of a single user", async () => {
+    await NotificationModel.create({
+      title: "Title for test-case",
+      message: "Message for test-case",
+      UserId: user.id,
+    });
+    const otherUser = await User.create({
+      username: "other-username",
+      password: "test-password",
+    });
+    await NotificationModel.create({
+      title: "Other title",
+      message: "Other message",
+      UserId: otherUser.id,
+    });
+    expect(await NotificationService.getCount(user.id)).toBe(1);
+  });
+
+  test("getCount returns the total when no user is given", async () => {
+    await NotificationModel.create({
+      title: "Title for test-case",
+      message: "Message for test-case",
+      UserId: user.id,
+    });
+    const otherUser = await User.create({
+      username: "other-username",
+      password: "test-password",
+    });
+    await NotificationModel.create({
+      title: "Other title",
+      message: "Other message",
+      UserId: otherUser.id,
+    });
+    expect(await NotificationService.getCount(null)).toBe(2);
+  });
+
+  test("getCount returns the total when all is requested", async () => {
+    await NotificationModel.create({
+      title: "Title for test-case",
+      message: "Message for test-case",
+      UserId: user.id,
+    });
+    const otherUser = await User.create({
+      username: "other-username",
+      password: "test-password",
+    });
+    await NotificationModel.create({
+      title: "Other title",
+      message: "Other message",
+      UserId: otherUser.id,
+    });
+    expect(await NotificationService.getCount(user.id, { all: true })).toBe(2);
+  });
+
+  test("getAll supports limit and offset", async () => {
+    for (let index = 0; index < 3; index++) {
+      await NotificationModel.create({
+        title: `Title ${index}`,
+        message: "Message for test-case",
+        UserId: user.id,
+      });
+    }
+    const page = await NotificationService.getAll(user.id, {
+      limit: 2,
+      offset: 1,
+    });
+    expect(page.length).toBe(2);
+  });
+
+  test("getAll returns every notification of every user when all is set", async () => {
+    await NotificationModel.create({
+      title: "Title for test-case",
+      message: "Message for test-case",
+      UserId: user.id,
+    });
+    const otherUser = await User.create({
+      username: "other-username",
+      password: "test-password",
+    });
+    await NotificationModel.create({
+      title: "Other title",
+      message: "Other message",
+      UserId: otherUser.id,
+    });
+    const all = await NotificationService.getAll(user.id, { all: true });
+    expect(all.length).toBe(2);
+  });
+
+  test("getAll returns every notification when no user is given", async () => {
+    await NotificationModel.create({
+      title: "Title for test-case",
+      message: "Message for test-case",
+      UserId: user.id,
+    });
+    const all = await NotificationService.getAll(null);
+    expect(all.length).toBe(1);
+  });
+
+  test("getReadPercentage returns 100 when there are no notifications", async () => {
+    expect(await NotificationService.getReadPercentage()).toBe(100);
+  });
+
+  test("getReadTrend returns 0 when there are no notifications", async () => {
+    expect(await NotificationService.getReadTrend()).toBe(0);
+  });
+
+  test("getReadTrend returns 0 when all notifications are from the last month", async () => {
+    await NotificationModel.create({
+      title: "Old title",
+      message: "Old message",
+      UserId: user.id,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 40),
+    });
+    await NotificationModel.create({
+      title: "Recent title",
+      message: "Recent message",
+      UserId: user.id,
+      read: true,
+    });
+    await NotificationModel.create({
+      title: "Recent title",
+      message: "Recent message",
+      UserId: user.id,
+    });
+    expect(await NotificationService.getReadTrend()).toBe(0);
+  });
+
+  test("getReadTrend cannot compare when there was no activity last month", async () => {
+    await NotificationModel.create({
+      title: "Old title",
+      message: "Old message",
+      UserId: user.id,
+      read: true,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 40),
+    });
+    // No notifications in the last month: the trend formula divides by zero.
+    expect(Number.isNaN(await NotificationService.getReadTrend())).toBe(true);
+  });
+
+  test("remove deletes a notification regardless of owner when all is set", async () => {
+    const notification = await NotificationModel.create({
+      title: "Title for test-case",
+      message: "Message for test-case",
+      UserId: user.id,
+    });
+    await NotificationService.remove(notification.id, "another-user-id", {
+      all: true,
+    });
+    expect((await NotificationService.getAll(user.id)).length).toBe(0);
+  });
+
+  test("remove deletes a notification when no owner is given", async () => {
+    const notification = await NotificationModel.create({
+      title: "Title for test-case",
+      message: "Message for test-case",
+      UserId: user.id,
+    });
+    await NotificationService.remove(notification.id, null);
+    expect((await NotificationService.getAll(user.id)).length).toBe(0);
+  });
 });
