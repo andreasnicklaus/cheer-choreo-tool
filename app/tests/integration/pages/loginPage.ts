@@ -2,7 +2,7 @@ import { expect, Page } from "@playwright/test";
 import TestPage from "./page";
 
 export default class LoginPage extends TestPage {
-  route = "/login";
+  route = "/en/login";
 
   constructor(page: Page) {
     super(page);

@@ -15,7 +15,7 @@ export default class TeamPage extends TestPage {
 
   iCheckTitle() {
     return expect(this.page).toHaveTitle(
-      `${defaultTeams[0].name} - Choreo Planner | The best free online tool for choreo sport`
+      `${defaultTeams[0].name} | Choreo Planner`
     );
   }
 

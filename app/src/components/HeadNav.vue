@@ -146,7 +146,7 @@
 
       <BNavbarNav class="ms-auto align-items-md-center">
         <BNavItemDropdown
-          v-show="$store.state.loggedIn && !$store.state.isMobile"
+          v-if="$store.state.loggedIn && !$store.state.isMobile"
           no-caret
           right
           :class="{ 'me-3': $store.state.isMobile }"
@@ -488,9 +488,10 @@ import { error, warn } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 import { track } from "@/utils/matomoTracking";
 import CountryFlag from "vue3-country-flag-icon";
-import Markdown from "vue3-markdown-it";
-import { defineComponent } from "vue";
+import { defineAsyncComponent, defineComponent } from "vue";
 import { Choreo, Club, Notification, OwnerAccess, Team, User } from "@/types";
+
+const Markdown = defineAsyncComponent(() => import("vue3-markdown-it"));
 
 /**
  * @module Component:HeadNav

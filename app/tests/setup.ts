@@ -1,5 +1,9 @@
 import { vi } from "vitest";
 
+// These service tests assert English copy; use an explicit English URL now that
+// locale initialization follows the URL rather than the browser language.
+window.history.replaceState({}, "", "/en/");
+
 const createLocalStorageMock = () => {
   let store: Record<string, string> = {};
 

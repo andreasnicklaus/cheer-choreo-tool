@@ -333,4 +333,121 @@ describe("ClubService", () => {
       expect(result.length).toBe(2);
     });
   });
+
+  describe("ClubService query options", () => {
+    afterEach(async () => {
+      await Club.destroy({ where: {} });
+    });
+
+    test("getAll falls back to the acting user when ownerIds is null", async () => {
+      const foreignUser = await User.create({
+        username: "null-owners-foreign",
+        password: "password",
+      });
+      const mine = await Club.create({
+        name: "NullOwnersClub",
+        UserId: user.id,
+      });
+      await Club.create({
+        name: "ForeignNullOwnersClub",
+        UserId: foreignUser.id,
+      });
+
+      const result = await ClubService.getAll(null, user.id);
+      expect(result.map((club) => club.id)).toEqual([mine.id]);
+    });
+
+    test("getAll with all:true returns clubs regardless of owner", async () => {
+      const foreignUser = await User.create({
+        username: "all-foreign",
+        password: "password",
+      });
+      await Club.create({ name: "AllMineClub", UserId: user.id });
+      await Club.create({ name: "AllForeignClub", UserId: foreignUser.id });
+
+      const result = await ClubService.getAll(null, user.id, false, {
+        all: true,
+      });
+      expect(result).toHaveLength(2);
+    });
+
+    test("getAll with lightweight:true returns clubs without associations", async () => {
+      await Club.create({ name: "LightClub", UserId: user.id });
+
+      const result = await ClubService.getAll(null, user.id, false, {
+        lightweight: true,
+      });
+      expect(result).toHaveLength(1);
+      expect(result[0].name).toBe("LightClub");
+    });
+
+    test("findByName falls back to the acting user when ownerIds is empty", async () => {
+      const foreignUser = await User.create({
+        username: "find-name-foreign",
+        password: "password",
+      });
+      await Club.create({ name: "FallbackClub", UserId: user.id });
+      await Club.create({ name: "FallbackClub", UserId: foreignUser.id });
+
+      const result = await ClubService.findByName("FallbackClub", [], user.id);
+      expect(result).toHaveLength(1);
+      expect(result[0].UserId).toBe(user.id);
+    });
+  });
+
+  describe("ClubService create edge cases", () => {
+    async function ensureCurrentSeason(): Promise<void> {
+      const year = new Date().getFullYear();
+      const existing = await Season.findOne({ where: { year } });
+      if (!existing) {
+        await Season.create({ name: "club-test-season", year });
+      }
+    }
+
+    afterEach(async () => {
+      await Club.destroy({ where: {} });
+      await Team.destroy({ where: {} });
+    });
+
+    test("create seeds demo data only for an owner's first club", async () => {
+      await ensureCurrentSeason();
+
+      const first = await ClubService.create(
+        "FirstSeededClub",
+        user.id,
+        user.id,
+      );
+      const second = await ClubService.create(
+        "SecondSeededClub",
+        user.id,
+        user.id,
+      );
+
+      expect(second.id).not.toBe(first.id);
+      const seededTeams = await Team.count({ where: { ClubId: first.id } });
+      expect(seededTeams).toBeGreaterThan(0);
+      const secondClubTeams = await Team.count({
+        where: { ClubId: second.id },
+      });
+      expect(secondClubTeams).toBe(0);
+    });
+
+    test("create throws when the club cannot be re-read after seeding", async () => {
+      await ensureCurrentSeason();
+      const findByIdSpy = jest
+        .spyOn(ClubService, "findById")
+        .mockResolvedValue(null);
+
+      try {
+        await expect(
+          ClubService.create("GhostClub", user.id, user.id),
+        ).rejects.toThrow("not found after creation");
+        expect(
+          await Club.findOne({ where: { name: "GhostClub" } }),
+        ).not.toBeNull();
+      } finally {
+        findByIdSpy.mockRestore();
+      }
+    });
+  });
 });

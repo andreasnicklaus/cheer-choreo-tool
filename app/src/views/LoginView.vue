@@ -514,11 +514,31 @@ export default defineComponent({
       baseMeta.push(
         {
           property: "og:image",
-          content: computed(() => "/Willkommen.png"),
+          content: computed(
+            () => "https://www.choreo-planer.de/Willkommen.jpg"
+          ),
         },
         {
           name: "twitter:image",
-          content: computed(() => "/Willkommen.png"),
+          content: computed(
+            () => "https://www.choreo-planer.de/Willkommen.jpg"
+          ),
+        },
+        {
+          property: "og:image:alt",
+          content: computed(() =>
+            this.$i18n.locale === "de"
+              ? "Choreo Planer Begrüßungsbild mit Smartphone und Cheerleading-Illustrationen"
+              : "Choreo Planer welcome image with a smartphone and cheerleading illustrations"
+          ),
+        },
+        {
+          name: "twitter:image:alt",
+          content: computed(() =>
+            this.$i18n.locale === "de"
+              ? "Choreo Planer Begrüßungsbild mit Smartphone und Cheerleading-Illustrationen"
+              : "Choreo Planer welcome image with a smartphone and cheerleading illustrations"
+          ),
         }
       );
     }

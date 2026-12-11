@@ -2,6 +2,9 @@ import { createI18n } from "vue-i18n";
 import de from "../i18n/de.json";
 import en from "../i18n/en.json";
 import { supportedLocales } from "../i18n/supportedLocales.js";
+import { defaultLocale } from "../router/routeSlugs.js";
+import { resolveInitialLocale } from "../i18n/resolveInitialLocale";
+import { isPrerender } from "../utils/isPrerender";
 
 const messages = { de, en };
 
@@ -30,13 +33,6 @@ const dateTimeFormats = {
   },
 } as const;
 
-// Load language from localStorage or browser settings
-// (moved from LanguageService to avoid circular dependency)
-const localStorageKey = "cp-locale";
-const storedLanguage = localStorage.getItem(localStorageKey);
-const usersLanguage = window.navigator.language.split("-")[0] ?? "";
-const availableLocales = supportedLocales;
-
 if (
   !supportedLocales.every((locale) =>
     new Set(Object.keys(messages)).has(locale)
@@ -44,12 +40,14 @@ if (
 )
   throw new Error("supportedLocales must match the keys of messages");
 
-let locale = "de";
-if (storedLanguage && availableLocales.includes(storedLanguage)) {
-  locale = storedLanguage;
-} else if (availableLocales.includes(usersLanguage)) {
-  locale = usersLanguage;
-}
+const locale = resolveInitialLocale({
+  pathname: window.location.pathname,
+  isPrerendering: isPrerender(),
+  preferredLocale: window.localStorage.getItem("cp-locale"),
+  browserLanguage: window.navigator.language,
+  supportedLocales,
+  defaultLocale,
+});
 
 const i18n = createI18n({
   legacy: false,

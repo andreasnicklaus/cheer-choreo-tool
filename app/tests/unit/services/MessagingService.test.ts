@@ -139,6 +139,24 @@ describe("MessagingService", () => {
         progressProps: { variant: "danger" },
       });
     });
+
+    test("should pick a fallback title when none is given", async () => {
+      const mockHandler = vi.fn();
+      MessagingService.handlers["error-topic"] = mockHandler;
+
+      await MessagingService.showError("An error occurred");
+
+      expect(mockHandler).toHaveBeenCalledWith(
+        "An error occurred",
+        expect.objectContaining({
+          variant: "danger",
+          title: expect.any(String),
+          modelValue: 5_000,
+          solid: false,
+          progressProps: { variant: "danger" },
+        })
+      );
+    });
   });
 
   describe("showWarning", () => {

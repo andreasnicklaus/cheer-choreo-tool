@@ -18,11 +18,11 @@ Protocol (MCP) server is available at <https://api.choreo-planer.de/mcp>.
 
 ## Start here
 
-- [Help and FAQ](https://www.choreo-planer.de/hilfe): How to create an account, build a countsheet, assign positions, and export.
+- [Help and FAQ](https://www.choreo-planer.de/de/hilfe/): How to create an account, build a countsheet, assign positions, and export.
 - [Pricing](https://www.choreo-planer.de/pricing.md): The full pricing statement. The tool is free.
-- [Pricing page](https://www.choreo-planer.de/pricing): Pricing overview (free, 0 EUR).
-- [About](https://www.choreo-planer.de/about): About Choreo Planer and its maintainer.
-- [Contact](https://www.choreo-planer.de/contact): Reach the maintainers at <info@choreo-planer.de>.
+- [Pricing page](https://www.choreo-planer.de/de/preise/): Pricing overview (free, 0 EUR).
+- [About](https://www.choreo-planer.de/de/ueber-uns/): About Choreo Planer and its maintainer.
+- [Contact](https://www.choreo-planer.de/de/kontakt/): Reach the maintainers at <info@choreo-planer.de>.
 
 ## For agents and developers
 
@@ -45,5 +45,5 @@ act on a user's teams and choreographies directly.
 
 ## Legal
 
-- [Imprint](https://www.choreo-planer.de/impressum): Legal notice and operator details.
-- [Privacy policy](https://www.choreo-planer.de/datenschutz): How personal data is processed.
+- [Imprint](https://www.choreo-planer.de/de/impressum/): Legal notice and operator details.
+- [Privacy policy](https://www.choreo-planer.de/de/datenschutz/): How personal data is processed.

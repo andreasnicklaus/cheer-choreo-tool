@@ -160,6 +160,14 @@ describe("RequestService", () => {
       expect(result.requestStarted).toBeDefined();
       expect(typeof result.requestStarted).toBe("number");
     });
+
+    test("should not set Accept-Language when the locale is empty", async () => {
+      AuthService.getAuthToken.mockReturnValue(null);
+      i18n.global.locale.value = "";
+      const config = { url: "/test", headers: {} };
+      const result = await runRequestInterceptors(config);
+      expect(result.headers["Accept-Language"]).toBeUndefined();
+    });
   });
 
   describe("response interceptors - success", () => {
@@ -284,6 +292,51 @@ describe("RequestService", () => {
       expect(AuthService.removeToken).toHaveBeenCalled();
       expect(store.commit).toHaveBeenCalledWith("setLoginState", false);
       expect(router.push).toHaveBeenCalled();
+    });
+
+    test("should handle 403 error without Authorization header", async () => {
+      const error = {
+        response: { status: 403 },
+        config: {
+          url: "/test",
+          headers: {},
+          requestStarted: Date.now() - 50,
+        },
+      };
+
+      router.push.mockResolvedValue();
+
+      await expect(runResponseErrorInterceptor(error)).rejects.toEqual(error);
+      expect(AuthService.removeToken).not.toHaveBeenCalled();
+      expect(store.commit).not.toHaveBeenCalled();
+      expect(router.push).toHaveBeenCalledWith({
+        name: "Login",
+        params: { locale: "en" },
+      });
+    });
+
+    test("should handle 403 with skipRoutingToLogin", async () => {
+      const error = {
+        response: { status: 403 },
+        config: {
+          url: "/test",
+          headers: { Authorization: "Bearer test-token" },
+          skipRoutingToLogin: true,
+          requestStarted: Date.now() - 50,
+        },
+      };
+
+      await expect(runResponseErrorInterceptor(error)).rejects.toEqual(error);
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    test("should handle errors without a request config", async () => {
+      const error = {};
+
+      await expect(runResponseErrorInterceptor(error)).rejects.toEqual(error);
+      expect(logRequest).toHaveBeenCalledWith(0, expect.any(Number), "");
+      expect(AuthService.removeToken).toHaveBeenCalled();
+      expect(store.commit).toHaveBeenCalledWith("setLoginState", false);
     });
 
     test("should handle other error statuses (404, 500)", async () => {

@@ -612,7 +612,7 @@
       "description": "Bearbeite deine Choreo und erstelle Aufstellungen und Countsheets."
     },
     "helpView": {
-      "description": "Erhalte Infos über den Choreo Planer und Antworten auf deine Fragen und Probleme. In unserem FAQ beantworten alle häufig gestellten Fragen über die Nutzung und Funktionen des Choreo Planers."
+      "description": "Hier findest du Antworten zur Planung von Cheerleading- und Tanz-Choreografien mit dem Choreo Planer."
     },
     "impressum": {
       "description": "Das Impressum des Choreo Planer. Angaben und Informationen zur Kontaktaufnahme und Haftung bzgl. der Nutzung des Choreo Planers."
@@ -630,7 +630,7 @@
       "description": "Exportiere die Aufstellungen deiner Choreo als Video!"
     },
     "contact": {
-      "description": "Sende eine Nachricht an das Choreo Planer Team für Hilfe oder Anfragen. \nSchicke uns eine E-Mail an info{'@'}choreo-planer.de."
+      "description": "Schreib dem Choreo Planer Team bei Fragen oder für Unterstützung per E-Mail an info{'@'}choreo-planer.de."
     },
     "pricing": {
       "description": "Preise für den Choreo Planer: das Tool ist vollständig kostenlos, ohne kostenpflichtigen Plan, Testphase oder Bezahlschranke."

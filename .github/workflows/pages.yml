@@ -26,6 +26,7 @@ jobs:
             app:
               - 'app/**'
               - '.github/workflows/pages.yml'
+              - '.github/scripts/publish-coverage-badge.mjs'
 
   install:
     needs: detect-changes
@@ -64,6 +65,8 @@ jobs:
     if: needs.detect-changes.outputs.appChanged == 'true'
     timeout-minutes: 10
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: ./app
@@ -94,6 +97,27 @@ jobs:
           path: "app/coverage/"
           retention-days: 30
 
+  publish-coverage:
+    needs: [detect-changes, test-unit]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 5
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: ./app
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: jest-coverage-report
+          path: app/coverage
+      - name: Publish coverage badge data
+        run: node "$GITHUB_WORKSPACE/.github/scripts/publish-coverage-badge.mjs" app coverage/coverage-summary.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
     timeout-minutes: 15
     needs: [detect-changes, install]
@@ -104,6 +128,8 @@ jobs:
         working-directory: ./app
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: "lts/*"

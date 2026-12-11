@@ -139,7 +139,8 @@ jest.mock("@/services/PositionService", () => ({
   },
 }));
 
-import { toolCallbacks } from "@/mcp/tools";
+import { getCompleter } from "@modelcontextprotocol/sdk/server/completable.js";
+import { createMcpServer, toolCallbacks } from "@/mcp/tools";
 import ClubService from "@/services/ClubService";
 import TeamService from "@/services/TeamService";
 import SeasonService from "@/services/SeasonService";
@@ -171,6 +172,25 @@ function makeExtra(overrides?: {
 
 function parseJson(result: { content: Array<{ type: string; text: string }> }) {
   return JSON.parse(result.content[0].text);
+}
+
+type HandlerResult = {
+  content: Array<{ type: string; text: string }>;
+  isError?: boolean;
+};
+
+const SERVICE_FAILURE = "service failure";
+
+async function expectServiceFailure(resultPromise: Promise<HandlerResult>) {
+  const result = await resultPromise;
+  expect(result.isError).toBe(true);
+  expect(result.content[0].text).toBe(SERVICE_FAILURE);
+}
+
+function rejectOnce(service: object, method: string) {
+  (service as Record<string, jest.Mock>)[method].mockRejectedValueOnce(
+    new Error(SERVICE_FAILURE),
+  );
 }
 
 describe("MCP tools", () => {
@@ -383,9 +403,9 @@ describe("MCP tools", () => {
       );
     });
 
-    test("passes memberIds when provided", async () => {
+    test("passes MemberIds when provided", async () => {
       await toolCallbacks.create_season_team.handler(
-        { teamId: "team-1", seasonId: "season-1", memberIds: ["m1", "m2"] },
+        { teamId: "team-1", seasonId: "season-1", MemberIds: ["m1", "m2"] },
         makeExtra(),
       );
       expect(SeasonTeamService.create).toHaveBeenCalledWith(
@@ -559,7 +579,7 @@ describe("MCP tools", () => {
   describe("create_hit", () => {
     test("calls HitService.mcpCreate with all params", async () => {
       await toolCallbacks.create_hit.handler(
-        { name: "Hit 1", count: 0, choreoId: "choreo-1", memberIds: ["m1"] },
+        { name: "Hit 1", count: 0, choreoId: "choreo-1", MemberIds: ["m1"] },
         makeExtra(),
       );
       expect(HitService.mcpCreate).toHaveBeenCalledWith(
@@ -572,7 +592,7 @@ describe("MCP tools", () => {
       );
     });
 
-    test("defaults memberIds to empty array", async () => {
+    test("defaults MemberIds to empty array", async () => {
       await toolCallbacks.create_hit.handler(
         { name: "Hit 1", count: 0, choreoId: "choreo-1" },
         makeExtra(),
@@ -594,7 +614,7 @@ describe("MCP tools", () => {
         {
           choreoId: "choreo-1",
           hits: [
-            { name: "Hit 1", count: 0, memberIds: ["m1"] },
+            { name: "Hit 1", count: 0, MemberIds: ["m1"] },
             { name: "Hit 2", count: 4 },
           ],
         },
@@ -602,7 +622,7 @@ describe("MCP tools", () => {
       );
       expect(HitService.mcpBulkCreate).toHaveBeenCalledWith(
         [
-          { name: "Hit 1", count: 0, memberIds: ["m1"] },
+          { name: "Hit 1", count: 0, MemberIds: ["m1"] },
           { name: "Hit 2", count: 4 },
         ],
         "choreo-1",
@@ -626,14 +646,14 @@ describe("MCP tools", () => {
       );
     });
 
-    test("includes memberIds when provided", async () => {
+    test("includes MemberIds when provided", async () => {
       await toolCallbacks.update_hit.handler(
-        { id: "hit-1", memberIds: ["m1", "m2"] },
+        { id: "hit-1", MemberIds: ["m1", "m2"] },
         makeExtra(),
       );
       expect(HitService.update).toHaveBeenCalledWith(
         "hit-1",
-        { memberIds: ["m1", "m2"] },
+        { MemberIds: ["m1", "m2"] },
         "user-123",
         false,
       );
@@ -790,6 +810,545 @@ describe("MCP tools", () => {
         "user-123",
         false,
       );
+    });
+  });
+
+  // ──────── Service failures (catch branches) ────────
+
+  describe("service failures", () => {
+    test("list_clubs returns the service error", async () => {
+      rejectOnce(ClubService, "getAll");
+      await expectServiceFailure(
+        toolCallbacks.list_clubs.handler({}, makeExtra()),
+      );
+    });
+
+    test("get_club returns the service error", async () => {
+      rejectOnce(ClubService, "findById");
+      await expectServiceFailure(
+        toolCallbacks.get_club.handler({ id: "club-1" }, makeExtra()),
+      );
+    });
+
+    test("create_club returns the service error", async () => {
+      rejectOnce(ClubService, "create");
+      await expectServiceFailure(
+        toolCallbacks.create_club.handler({ name: "New Club" }, makeExtra()),
+      );
+    });
+
+    test("update_club returns the service error", async () => {
+      rejectOnce(ClubService, "update");
+      await expectServiceFailure(
+        toolCallbacks.update_club.handler(
+          { id: "club-1", name: "Updated" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("list_teams returns the service error", async () => {
+      rejectOnce(TeamService, "getAll");
+      await expectServiceFailure(
+        toolCallbacks.list_teams.handler({}, makeExtra()),
+      );
+    });
+
+    test("get_team returns the service error", async () => {
+      rejectOnce(TeamService, "findById");
+      await expectServiceFailure(
+        toolCallbacks.get_team.handler({ id: "team-1" }, makeExtra()),
+      );
+    });
+
+    test("create_team returns the service error", async () => {
+      rejectOnce(TeamService, "create");
+      await expectServiceFailure(
+        toolCallbacks.create_team.handler(
+          { name: "New Team", clubId: "club-1", seasonId: "season-1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("update_team returns the service error", async () => {
+      rejectOnce(TeamService, "update");
+      await expectServiceFailure(
+        toolCallbacks.update_team.handler(
+          { id: "team-1", name: "Updated" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("list_seasons returns the service error", async () => {
+      rejectOnce(SeasonService, "getAll");
+      await expectServiceFailure(
+        toolCallbacks.list_seasons.handler({}, makeExtra()),
+      );
+    });
+
+    test("create_season returns the service error", async () => {
+      rejectOnce(SeasonService, "create");
+      await expectServiceFailure(
+        toolCallbacks.create_season.handler(
+          { name: "Summer 2026", year: 2026 },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("list_season_teams returns the service error", async () => {
+      rejectOnce(SeasonTeamService, "getAll");
+      await expectServiceFailure(
+        toolCallbacks.list_season_teams.handler({}, makeExtra()),
+      );
+    });
+
+    test("create_season_team returns the service error", async () => {
+      rejectOnce(SeasonTeamService, "create");
+      await expectServiceFailure(
+        toolCallbacks.create_season_team.handler(
+          { teamId: "team-1", seasonId: "season-1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("list_members returns the service error", async () => {
+      rejectOnce(MemberService, "getAll");
+      await expectServiceFailure(
+        toolCallbacks.list_members.handler({}, makeExtra()),
+      );
+    });
+
+    test("create_member returns the service error", async () => {
+      rejectOnce(MemberService, "create");
+      await expectServiceFailure(
+        toolCallbacks.create_member.handler(
+          {
+            name: "Anna",
+            nickname: "A",
+            abbreviation: "AB",
+            seasonTeamId: "st-1",
+          },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("update_member returns the service error", async () => {
+      rejectOnce(MemberService, "update");
+      await expectServiceFailure(
+        toolCallbacks.update_member.handler(
+          { id: "member-1", name: "New Anna" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("delete_member returns the service error", async () => {
+      rejectOnce(MemberService, "remove");
+      await expectServiceFailure(
+        toolCallbacks.delete_member.handler({ id: "member-1" }, makeExtra()),
+      );
+    });
+
+    test("list_choreos returns the service error", async () => {
+      rejectOnce(ChoreoService, "getAll");
+      await expectServiceFailure(
+        toolCallbacks.list_choreos.handler({}, makeExtra()),
+      );
+    });
+
+    test("get_choreo returns the service error", async () => {
+      rejectOnce(ChoreoService, "findById");
+      await expectServiceFailure(
+        toolCallbacks.get_choreo.handler({ id: "choreo-1" }, makeExtra()),
+      );
+    });
+
+    test("create_choreo returns the service error", async () => {
+      rejectOnce(ChoreoService, "create");
+      await expectServiceFailure(
+        toolCallbacks.create_choreo.handler(
+          { name: "New Choreo", counts: 32, seasonTeamId: "st-1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("update_choreo returns the service error", async () => {
+      rejectOnce(ChoreoService, "update");
+      await expectServiceFailure(
+        toolCallbacks.update_choreo.handler(
+          { id: "choreo-1", name: "Updated" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("delete_choreo returns the service error", async () => {
+      rejectOnce(ChoreoService, "remove");
+      await expectServiceFailure(
+        toolCallbacks.delete_choreo.handler({ id: "choreo-1" }, makeExtra()),
+      );
+    });
+
+    test("list_hits returns the service error", async () => {
+      rejectOnce(HitService, "getAll");
+      await expectServiceFailure(
+        toolCallbacks.list_hits.handler({}, makeExtra()),
+      );
+    });
+
+    test("create_hit returns the service error", async () => {
+      rejectOnce(HitService, "mcpCreate");
+      await expectServiceFailure(
+        toolCallbacks.create_hit.handler(
+          { name: "Hit 1", count: 0, choreoId: "choreo-1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("create_hits returns the service error", async () => {
+      rejectOnce(HitService, "mcpBulkCreate");
+      await expectServiceFailure(
+        toolCallbacks.create_hits.handler(
+          { choreoId: "choreo-1", hits: [{ name: "Hit 1", count: 0 }] },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("update_hit returns the service error", async () => {
+      rejectOnce(HitService, "update");
+      await expectServiceFailure(
+        toolCallbacks.update_hit.handler(
+          { id: "hit-1", name: "Updated Hit" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("delete_hit returns the service error", async () => {
+      rejectOnce(HitService, "remove");
+      await expectServiceFailure(
+        toolCallbacks.delete_hit.handler({ id: "hit-1" }, makeExtra()),
+      );
+    });
+
+    test("list_lineups returns the service error", async () => {
+      rejectOnce(LineupService, "findByChoreoId");
+      await expectServiceFailure(
+        toolCallbacks.list_lineups.handler(
+          { choreoId: "choreo-1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("create_lineup returns the service error", async () => {
+      rejectOnce(LineupService, "create");
+      await expectServiceFailure(
+        toolCallbacks.create_lineup.handler(
+          { startCount: 0, endCount: 8, choreoId: "choreo-1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("update_lineup returns the service error", async () => {
+      rejectOnce(LineupService, "update");
+      await expectServiceFailure(
+        toolCallbacks.update_lineup.handler(
+          { id: "lineup-1", endCount: 16 },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("delete_lineup returns the service error", async () => {
+      rejectOnce(LineupService, "remove");
+      await expectServiceFailure(
+        toolCallbacks.delete_lineup.handler({ id: "lineup-1" }, makeExtra()),
+      );
+    });
+
+    test("list_positions returns the service error", async () => {
+      rejectOnce(PositionService, "findByLineupId");
+      await expectServiceFailure(
+        toolCallbacks.list_positions.handler(
+          { lineupId: "lineup-1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("create_position returns the service error", async () => {
+      rejectOnce(PositionService, "mcpFindOrCreate");
+      await expectServiceFailure(
+        toolCallbacks.create_position.handler(
+          { x: 1, y: 2, lineupId: "lineup-1", memberId: "m1" },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("create_positions returns the service error", async () => {
+      rejectOnce(PositionService, "mcpBulkFindOrCreate");
+      await expectServiceFailure(
+        toolCallbacks.create_positions.handler(
+          { lineupId: "lineup-1", positions: [{ x: 1, y: 2, memberId: "m1" }] },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("update_position returns the service error", async () => {
+      rejectOnce(PositionService, "update");
+      await expectServiceFailure(
+        toolCallbacks.update_position.handler(
+          { id: "pos-1", x: 5, y: 5 },
+          makeExtra(),
+        ),
+      );
+    });
+
+    test("delete_position returns the service error", async () => {
+      rejectOnce(PositionService, "remove");
+      await expectServiceFailure(
+        toolCallbacks.delete_position.handler({ id: "pos-1" }, makeExtra()),
+      );
+    });
+  });
+
+  // ──────── Not-found branches ────────
+
+  describe("not found", () => {
+    test("get_team returns an error when the team does not exist", async () => {
+      (TeamService.findById as jest.Mock).mockResolvedValueOnce(null);
+
+      const result = await toolCallbacks.get_team.handler(
+        { id: "nonexistent" },
+        makeExtra(),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain(
+        "Team with ID nonexistent not found",
+      );
+    });
+
+    test("get_choreo returns an error when the choreo does not exist", async () => {
+      (ChoreoService.findById as jest.Mock).mockResolvedValueOnce(null);
+
+      const result = await toolCallbacks.get_choreo.handler(
+        { id: "nonexistent" },
+        makeExtra(),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain(
+        "Choreo with ID nonexistent not found",
+      );
+    });
+  });
+
+  // ──────── Updates without changed fields ────────
+
+  describe("updates without changed fields", () => {
+    test("update_club sends an empty change set", async () => {
+      const mockClub = { id: "club-1", name: "Test Club" };
+      (ClubService.update as jest.Mock).mockResolvedValueOnce(mockClub);
+
+      const result = await toolCallbacks.update_club.handler(
+        { id: "club-1" },
+        makeExtra(),
+      );
+
+      expect(ClubService.update).toHaveBeenCalledWith(
+        "club-1",
+        {},
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockClub);
+    });
+
+    test("update_team sends an empty change set", async () => {
+      const mockTeam = { id: "team-1", name: "Test Team" };
+      (TeamService.update as jest.Mock).mockResolvedValueOnce(mockTeam);
+
+      const result = await toolCallbacks.update_team.handler(
+        { id: "team-1" },
+        makeExtra(),
+      );
+
+      expect(TeamService.update).toHaveBeenCalledWith(
+        "team-1",
+        {},
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockTeam);
+    });
+
+    test("update_member sends an empty change set", async () => {
+      const mockMember = { id: "member-1", name: "Anna" };
+      (MemberService.update as jest.Mock).mockResolvedValueOnce(mockMember);
+
+      const result = await toolCallbacks.update_member.handler(
+        { id: "member-1" },
+        makeExtra(),
+      );
+
+      expect(MemberService.update).toHaveBeenCalledWith(
+        "member-1",
+        {},
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockMember);
+    });
+
+    test("update_member accepts a null abbreviation", async () => {
+      const mockMember = { id: "member-1", abbreviation: null };
+      (MemberService.update as jest.Mock).mockResolvedValueOnce(mockMember);
+
+      const result = await toolCallbacks.update_member.handler(
+        { id: "member-1", abbreviation: null },
+        makeExtra(),
+      );
+
+      expect(MemberService.update).toHaveBeenCalledWith(
+        "member-1",
+        { abbreviation: null },
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockMember);
+    });
+
+    test("update_choreo sends an empty change set", async () => {
+      const mockChoreo = { id: "choreo-1", name: "Test Choreo" };
+      (ChoreoService.update as jest.Mock).mockResolvedValueOnce(mockChoreo);
+
+      const result = await toolCallbacks.update_choreo.handler(
+        { id: "choreo-1" },
+        makeExtra(),
+      );
+
+      expect(ChoreoService.update).toHaveBeenCalledWith(
+        "choreo-1",
+        {},
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockChoreo);
+    });
+
+    test("update_hit sends an empty change set", async () => {
+      const mockHit = { id: "hit-1", name: "Hit 1" };
+      (HitService.update as jest.Mock).mockResolvedValueOnce(mockHit);
+
+      const result = await toolCallbacks.update_hit.handler(
+        { id: "hit-1" },
+        makeExtra(),
+      );
+
+      expect(HitService.update).toHaveBeenCalledWith(
+        "hit-1",
+        {},
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockHit);
+    });
+
+    test("update_lineup sends an empty change set", async () => {
+      const mockLineup = { id: "lineup-1", startCount: 0, endCount: 8 };
+      (LineupService.update as jest.Mock).mockResolvedValueOnce(mockLineup);
+
+      const result = await toolCallbacks.update_lineup.handler(
+        { id: "lineup-1" },
+        makeExtra(),
+      );
+
+      expect(LineupService.update).toHaveBeenCalledWith(
+        "lineup-1",
+        {},
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockLineup);
+    });
+
+    test("update_position sends an empty change set", async () => {
+      const mockPosition = { id: "pos-1", x: 1, y: 2 };
+      (PositionService.update as jest.Mock).mockResolvedValueOnce(mockPosition);
+
+      const result = await toolCallbacks.update_position.handler(
+        { id: "pos-1" },
+        makeExtra(),
+      );
+
+      expect(PositionService.update).toHaveBeenCalledWith(
+        "pos-1",
+        null,
+        {},
+        "user-123",
+        false,
+      );
+      expect(parseJson(result)).toEqual(mockPosition);
+    });
+  });
+
+  // ──────── Resource loading ────────
+
+  describe("resource loading", () => {
+    test("createMcpServer fails when no resource directory exists", () => {
+      const fs = require("node:fs");
+      const existsSync = jest
+        .spyOn(fs, "existsSync")
+        .mockReturnValue(false as never);
+
+      try {
+        expect(() => createMcpServer()).toThrow(
+          "Unable to locate MCP resource directory",
+        );
+      } finally {
+        existsSync.mockRestore();
+      }
+    });
+  });
+
+  // ──────── Hit name completions ────────
+
+  describe("hit name completions", () => {
+    test("create_hit completes hit name prefixes", () => {
+      const completer = getCompleter(toolCallbacks.create_hit.schema.name);
+
+      expect(completer).toBeDefined();
+      expect(completer!("h")).toEqual(["High", "Half up", "Half Around"]);
+      expect(completer!("low")).toEqual(["Low"]);
+      expect(completer!("zz")).toEqual([]);
+    });
+
+    test("update_hit falls back to every hit part for an empty value", () => {
+      const completer = getCompleter(toolCallbacks.update_hit.schema.name);
+
+      expect(completer).toBeDefined();
+      const allParts = completer!(undefined as unknown as string) as string[];
+      expect(allParts.length).toBeGreaterThan(50);
+      expect(allParts).toContain("Clean");
+      expect(allParts).toContain("High");
+      const lowParts = completer!("l") as string[];
+      expect(lowParts.every((part) => part.toLowerCase().startsWith("l"))).toBe(
+        true,
+      );
+      expect(lowParts).toContain("Low");
     });
   });
 });

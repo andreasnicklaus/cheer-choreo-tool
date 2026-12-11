@@ -10,7 +10,7 @@ export default class HomePage extends TestPage {
 
   iCheckTitle() {
     return expect(this.page).toHaveTitle(
-      "Choreo Planner | The best free online tool for choreo sport"
+      "Choreo Planner | Free Cheer and Dance Choreography Planner"
     );
   }
 

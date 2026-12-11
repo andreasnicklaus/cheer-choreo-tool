@@ -98,7 +98,7 @@ export default defineConfig({
       workbox: {
         importScripts: ["/legacy-sw-cleanup.js"],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest,txt,md}"],
-        globIgnores: ["**/Willkommen.png", "legacy-sw-cleanup.js"],
+        globIgnores: ["**/Willkommen.jpg", "legacy-sw-cleanup.js"],
         navigateFallbackDenylist: [
           /^\/llms\.txt$/,
           /^\/robots\.txt$/,
@@ -269,11 +269,12 @@ export default defineConfig({
         "src/router/index.{ts,js}",
         "src/utils/staleUiGuard.ts",
       ],
+      reporter: ["text", "html", "clover", "json", "json-summary"],
       thresholds: {
-        branches: 80,
-        functions: 80,
-        lines: 80,
-        statements: 80,
+        branches: 90,
+        functions: 90,
+        lines: 90,
+        statements: 90,
       },
     },
   },
