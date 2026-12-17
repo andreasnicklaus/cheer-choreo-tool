@@ -5,28 +5,17 @@
       "chrome-devtools": {
         "type": "local",
         "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
-        "enabled": true,
       },
       "openseo": {
         "type": "remote",
         "url": "https://app.openseo.so/mcp",
-        "enabled": true,
       },
       "github": {
-        "type": "local",
-        "command": [
-          "docker",
-          "run",
-          "-i",
-          "--rm",
-          "--name",
-          "github-mcp-server",
-          "-e",
-          "GITHUB_PERSONAL_ACCESS_TOKEN",
-          "ghcr.io/github/github-mcp-server",
-        ],
-        "environment": {
-          "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PAT}",
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:.secrets/GITHUB_PAT}",
         },
       },
       "context7": {
@@ -37,7 +26,7 @@
         "type": "remote",
         "url": "http://localhost:3000/mcp",
         "headers": {
-          "Authorization": "Bearer <YOUR-JWT-TOKEN>",
+          "Authorization": "Bearer {file:.secrets/CHEER_CHOREO_DEV_API_KEY}",
         },
       },
       "exa": {
@@ -48,12 +37,22 @@
         "type": "local",
         "command": ["npx", "-y", "mcp-postgres-server"],
         "environment": {
-          "PG_HOST": "your-host",
-          "PG_PORT": "5432",
-          "PG_USER": "your-user",
-          "PG_PASSWORD": "your-password",
-          "PG_DATABASE": "your-database",
+          "PG_HOST": "{file:.secrets/PG_HOST}",
+          "PG_PORT": "{file:.secrets/PG_PORT}",
+          "PG_USER": "{file:.secrets/PG_USER}",
+          "PG_PASSWORD": "{file:.secrets/PG_PASSWORD}",
+          "PG_DATABASE": "{file:.secrets/PG_DATABASE}",
           "PG_ALLOW_WRITE": "false",
+        },
+      },
+      "matomo": {
+        "type": "remote",
+        "url": "https://matomo.choreo-planer.de/index.php?module=API&method=McpServer.mcp&format=mcp",
+        "oauth": {
+          "client_id": "{file:.secrets/MATOMO_CLIENT_ID}",
+          "scope": "matomo:read",
+          "callback_port": 19876,
+          "redirect_uri": "http://127.0.0.1:19876/callback",
         },
       },
     },
