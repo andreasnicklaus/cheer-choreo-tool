@@ -55,6 +55,10 @@
           "redirect_uri": "http://127.0.0.1:19876/callback",
         },
       },
+      "betterstack": {
+        "type": "remote",
+        "url": "https://mcp.betterstack.com",
+      },
     },
   },
 }
