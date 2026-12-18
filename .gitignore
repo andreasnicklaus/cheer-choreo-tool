@@ -1,4 +1,5 @@
 *.env
+.secrets/
 data
 !app/src/data/
 logs

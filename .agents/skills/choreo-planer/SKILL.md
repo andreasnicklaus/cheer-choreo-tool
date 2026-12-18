@@ -142,15 +142,21 @@ Coding task?
 
 ### MCP Tools
 
-The project has the following MCP (Model Context Protocol) tools configured in `opencode.json`:
+The project has the following MCP (Model Context Protocol) servers configured in `opencode.jsonc`:
 
-| Tool              | Purpose                                                                  |
-| ----------------- | ------------------------------------------------------------------------ |
-| `chrome-devtools` | Browser automation, testing, and inspection via Chrome DevTools Protocol |
-| `github`          | GitHub operations (PRs, issues, repos, Actions) via GitHub MCP Server    |
-| `context7`        | Documentation lookup and code search via Context7                        |
+| Server                  | Purpose                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `chrome-devtools`       | Browser automation, testing, and inspection via Chrome DevTools Protocol      |
+| `github`                | GitHub operations (PRs, issues, repos, Actions) via the hosted GitHub MCP server |
+| `context7`              | Documentation lookup and code search via Context7                             |
+| `exa`                   | Web search for current facts and external sources                             |
+| `cheer-choreo-dev`      | Choreo, hit, and lineup tools on the local dev server (`localhost:3000`)      |
+| `cheer-choreo-database` | Read-only queries against the local Postgres database                         |
+| `matomo`                | Read-only Matomo analytics for matomo.choreo-planer.de                        |
+| `betterstack`           | Better Stack logs, metrics, and incident data                                 |
+| `openseo`               | SEO research via OpenSEO                                                      |
 
-Use these tools when working with browser automation, GitHub operations, or documentation searches.
+Use these tools when working with browser automation, GitHub operations, documentation searches, analytics, or local database questions.
 
 ### General
 
