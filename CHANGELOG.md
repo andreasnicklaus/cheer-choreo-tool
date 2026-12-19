@@ -14,6 +14,7 @@
 
 - Replaced the start-page filter sidebar with search and season-grouped cards, including season-level actions to add choreographies (#672).
 - Reduced initial page loading work, adjusted stylesheet delivery, and optimized the welcome-page image.
+- Logged expected client errors (4xx, e.g. lineup conflicts) as warnings instead of errors to reduce false alert noise (#736).
 
 ### Fixed
 
