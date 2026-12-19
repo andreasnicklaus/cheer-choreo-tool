@@ -13,7 +13,7 @@
 ### Changed
 
 - Replaced the start-page filter sidebar with search and season-grouped cards, including season-level actions to add choreographies (#672).
-- - Reduced initial page loading work, adjusted stylesheet delivery, and optimized the welcome-page image.
+- Reduced initial page loading work, adjusted stylesheet delivery, and optimized the welcome-page image.
 
 ### Fixed
 
