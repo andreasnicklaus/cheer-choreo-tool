@@ -54,7 +54,7 @@ export function loggerMiddleWare(
  * are logged at `warn`; unexpected failures are logged at `error`.
  * @param {Error} err Error to handle and to log
  * @param {Request} req Incoming request object
- * @param {Response} _res Outgoing response object (unused)
+ * @param {Response} _res Outgoing response object
  * @param {Function} next Next handler function (not called)
  */
 export function errorLoggingMiddleWare(
