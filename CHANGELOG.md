@@ -2,27 +2,24 @@
 
 <!-- markdownlint-configure-file { "MD024": { "siblings_only": true } } -->
 
-## Unreleased
-
-### Changed
-
-- Corrected locale selection, canonical URLs, hreflang metadata, and sitemap dates for public pages.
-- Reduced initial page loading work, adjusted stylesheet delivery, and optimized the welcome-page image.
-- Added SEO regression tests for prerendered pages and updated public agent-discovery metadata.
-
 ## 1.2 - 2026-12-08
 
 ### Added
 
 - Added season-grouped choreography cards, fuzzy search, and the ability to start a season without selecting a team first (#672).
 - Added 90% coverage thresholds for the app and server, expanded behavior tests, and live README coverage badges (#695).
+- Added SEO regression tests for prerendered pages and updated public agent-discovery metadata.
 
 ### Changed
 
 - Replaced the start-page filter sidebar with search and season-grouped cards, including season-level actions to add choreographies (#672).
+- - Reduced initial page loading work, adjusted stylesheet delivery, and optimized the welcome-page image.
 
 ### Fixed
 
+- Fixed 400 errors when creating teams, clubs, seasons, or choreographies with an unselected owner by accepting `ownerId: null` and treating it as omitted (#735).
+- Fixed the add-team button being clickable without a club and StartView not persisting the resolved club ID, which sent a null `clubId` (#735).
+- Corrected locale selection, canonical URLs, hreflang metadata, and sitemap dates for public pages.
 - Corrected team badge colors and added the plural translation for "Eight" (#672).
 - Added targeted overrides for vulnerable transitive dependencies to address security advisories (#696).
 

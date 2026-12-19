@@ -4,22 +4,15 @@ import Choreo from "../db/models/choreo";
 import ChoreoService from "../services/ChoreoService";
 import { NotFoundError } from "@/utils/errors";
 import { validate } from "@/middlewares/validateMiddleware";
-import { colorHex, uuidParams, uuidParamsOptional } from "@/utils/zodSchemas";
+import {
+  colorHex,
+  uuidParams,
+  uuidParamsOptional,
+  createChoreoSchema,
+  updateChoreoSchema,
+} from "@/utils/zodSchemas";
 
 const { default: AuthService } = require("../services/AuthService");
-
-const createChoreoSchema = z.object({
-  name: z.string().min(1),
-  counts: z.number().int().min(0),
-  matType: z.string().min(1),
-  seasonTeamId: z.uuid(),
-  participants: z
-    .array(z.object({ id: z.uuid(), color: colorHex.optional() }))
-    .optional()
-    .default([]),
-  ownerId: z.uuid().optional(),
-});
-const updateChoreoSchema = createChoreoSchema.partial();
 
 const choreoParticipationParams = z.object({
   id: z.uuid(),

@@ -5,21 +5,18 @@ import TeamService from "../services/TeamService";
 import NotificationService from "../services/NotificationService";
 import { NotFoundError } from "@/utils/errors";
 import { validate } from "@/middlewares/validateMiddleware";
-import { uuidParams, uuidParamsOptional } from "@/utils/zodSchemas";
+import {
+  uuidParams,
+  uuidParamsOptional,
+  createTeamSchema,
+  updateTeamSchema,
+} from "@/utils/zodSchemas";
 
 const { default: AuthService } = require("../services/AuthService");
 
 const teamQuerySchema = z.object({
   name: z.string().optional(),
 });
-
-const createTeamSchema = z.object({
-  name: z.string().min(1),
-  clubId: z.uuid(),
-  seasonId: z.uuid(),
-  ownerId: z.uuid().optional(),
-});
-const updateTeamSchema = createTeamSchema.partial();
 
 type TeamQuery = z.infer<typeof teamQuerySchema>;
 type CreateTeamBody = z.infer<typeof createTeamSchema>;
