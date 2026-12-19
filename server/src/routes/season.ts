@@ -3,14 +3,9 @@ import { z } from "zod";
 import Season from "../db/models/season";
 import SeasonService from "../services/SeasonService";
 import { validate } from "@/middlewares/validateMiddleware";
+import { createSeasonSchema } from "@/utils/zodSchemas";
 
 const { default: AuthService } = require("../services/AuthService");
-
-const createSeasonSchema = z.object({
-  name: z.string().min(1),
-  year: z.number().int(),
-  ownerId: z.uuid().optional(),
-});
 
 type CreateSeasonBody = z.infer<typeof createSeasonSchema>;
 

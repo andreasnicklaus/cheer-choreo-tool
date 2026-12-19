@@ -1,4 +1,15 @@
-import { uuidParams, uuidParamsOptional, colorHex } from "@/utils/zodSchemas";
+import {
+  uuidParams,
+  uuidParamsOptional,
+  colorHex,
+  nullableUuid,
+  createTeamSchema,
+  updateTeamSchema,
+  createClubSchema,
+  updateClubSchema,
+  createSeasonSchema,
+  createChoreoSchema,
+} from "@/utils/zodSchemas";
 
 describe("uuidParams", () => {
   it("accepts a valid UUID", () => {
@@ -80,5 +91,117 @@ describe("colorHex", () => {
   it("rejects empty string", () => {
     const result = colorHex.safeParse("");
     expect(result.success).toBe(false);
+  });
+});
+
+describe("nullableUuid", () => {
+  it("accepts a valid UUID", () => {
+    const result = nullableUuid.safeParse(
+      "550e8400-e29b-41d4-a716-446655440000",
+    );
+    expect(result.success).toBe(true);
+    expect(result.data).toBe("550e8400-e29b-41d4-a716-446655440000");
+  });
+
+  it("accepts null and normalizes it to undefined", () => {
+    const result = nullableUuid.safeParse(null);
+    expect(result.success).toBe(true);
+    expect(result.data).toBeUndefined();
+  });
+
+  it("accepts missing value", () => {
+    const result = nullableUuid.safeParse(undefined);
+    expect(result.success).toBe(true);
+    expect(result.data).toBeUndefined();
+  });
+
+  it("rejects an invalid UUID string", () => {
+    const result = nullableUuid.safeParse("not-a-uuid");
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("create schemas with nullable ownerId", () => {
+  const uuid = "550e8400-e29b-41d4-a716-446655440000";
+
+  it("createTeamSchema accepts ownerId: null (issue #735)", () => {
+    const result = createTeamSchema.safeParse({
+      name: "Team",
+      clubId: uuid,
+      seasonId: uuid,
+      ownerId: null,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.ownerId).toBeUndefined();
+  });
+
+  it("createTeamSchema accepts an omitted ownerId", () => {
+    const result = createTeamSchema.safeParse({
+      name: "Team",
+      clubId: uuid,
+      seasonId: uuid,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.ownerId).toBeUndefined();
+  });
+
+  it("createTeamSchema rejects an invalid ownerId", () => {
+    const result = createTeamSchema.safeParse({
+      name: "Team",
+      clubId: uuid,
+      seasonId: uuid,
+      ownerId: "not-a-uuid",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("createTeamSchema still rejects a null clubId", () => {
+    const result = createTeamSchema.safeParse({
+      name: "Team",
+      clubId: null,
+      seasonId: uuid,
+      ownerId: null,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("createClubSchema accepts ownerId: null", () => {
+    const result = createClubSchema.safeParse({ name: "Club", ownerId: null });
+    expect(result.success).toBe(true);
+    expect(result.data?.ownerId).toBeUndefined();
+  });
+
+  it("createSeasonSchema accepts ownerId: null", () => {
+    const result = createSeasonSchema.safeParse({
+      name: "Season",
+      year: 2026,
+      ownerId: null,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.ownerId).toBeUndefined();
+  });
+
+  it("createChoreoSchema accepts ownerId: null", () => {
+    const result = createChoreoSchema.safeParse({
+      name: "Choreo",
+      counts: 8,
+      matType: "floor",
+      seasonTeamId: uuid,
+      ownerId: null,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.ownerId).toBeUndefined();
+  });
+
+  it("updateTeamSchema normalizes ownerId: null to undefined", () => {
+    const result = updateTeamSchema.safeParse({ ownerId: null });
+    expect(result.success).toBe(true);
+    expect(result.data?.ownerId).toBeUndefined();
+  });
+
+  it("updateClubSchema accepts a partial payload without ownerId", () => {
+    const result = updateClubSchema.safeParse({ name: "Renamed" });
+    expect(result.success).toBe(true);
+    expect(result.data).toEqual({ name: "Renamed" });
   });
 });

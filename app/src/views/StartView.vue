@@ -29,6 +29,7 @@
             <BButton
               data-testid="start-add-team"
               variant="outline-secondary"
+              :disabled="!$store.state.clubId"
               @click="openCreateTeamModal"
             >
               <IBiPlus class="me-1" />
@@ -540,6 +541,7 @@ export default defineComponent({
               ).open();
             } else {
               const club = clubList[0];
+              if (club) this.$store.commit("setClubId", club.id);
               return club;
             }
           }

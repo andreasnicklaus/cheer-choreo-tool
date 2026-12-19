@@ -6,7 +6,12 @@ import NotificationService from "../services/NotificationService";
 import FileService from "../services/FileService";
 import { NotFoundError } from "@/utils/errors";
 import { validate } from "@/middlewares/validateMiddleware";
-import { uuidParams, uuidParamsOptional } from "@/utils/zodSchemas";
+import {
+  uuidParams,
+  uuidParamsOptional,
+  createClubSchema,
+  updateClubSchema,
+} from "@/utils/zodSchemas";
 
 const path = require("node:path");
 const { default: AuthService } = require("../services/AuthService");
@@ -14,12 +19,6 @@ const { default: AuthService } = require("../services/AuthService");
 const clubQuerySchema = z.object({
   name: z.string().optional(),
 });
-
-const createClubSchema = z.object({
-  name: z.string().min(1),
-  ownerId: z.uuid().optional(),
-});
-const updateClubSchema = createClubSchema.partial();
 
 type ClubQuery = z.infer<typeof clubQuerySchema>;
 type CreateClubBody = z.infer<typeof createClubSchema>;
