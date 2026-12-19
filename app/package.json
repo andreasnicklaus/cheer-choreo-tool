@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.30",
+  "version": "1.2.31",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -84,7 +84,7 @@
     "jsdom": "31.2.0",
     "prettier": "3.10.2",
     "puppeteer": "26.0.0",
-    "sass": "1.108.2",
+    "sass": "1.109.0",
     "sass-embedded": "1.108.2",
     "serve": "14.2.8",
     "typescript": "6.0.3",
