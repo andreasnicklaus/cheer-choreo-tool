@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "1.2.14",
+  "version": "1.2.15",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -78,7 +78,7 @@
     "passport-google-oauth20": "2.0.0",
     "permissions-policy": "0.6.0",
     "pg": "8.23.1",
-    "rimraf": "6.1.4",
+    "rimraf": "6.1.5",
     "sequelize": "6.37.8",
     "serve-favicon": "2.5.1",
     "swagger-docs": "0.0.0-alpha2",
