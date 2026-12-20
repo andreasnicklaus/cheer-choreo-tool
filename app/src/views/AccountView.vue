@@ -900,7 +900,7 @@ import CreateClubModal from "@/components/modals/CreateClubModal.vue";
 import InviteUserModal from "@/components/modals/InviteUserModal.vue";
 import MessagingService from "@/services/MessagingService";
 import NewVersionBadge from "@/components/NewVersionBadge.vue";
-import { error, log } from "@/utils/logging";
+import { error, log, logQueryFailure } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 // mapState was imported previously but is not used in this component
 import { useHead } from "@unhead/vue";
@@ -1237,8 +1237,11 @@ export default defineComponent({
           this.loadUserSettings();
         })
         .catch((e) => {
-          console.warn(e);
-          error("Cannot get user info", ERROR_CODES.USER_INFO_QUERY_FAILED);
+          logQueryFailure(
+            e,
+            "Cannot get user info",
+            ERROR_CODES.USER_INFO_QUERY_FAILED
+          );
           MessagingService.showError(
             this.$t("accountView.unbekannter-fehler"),
             this.$t("accountView.das-hat-nicht-funktioniert")

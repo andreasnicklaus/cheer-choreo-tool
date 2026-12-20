@@ -289,7 +289,7 @@ import VideoDownloadModal from "./modals/VideoDownloadModal.vue";
 import AuthService from "@/services/AuthService";
 import MessagingService from "@/services/MessagingService";
 import ClubService from "@/services/ClubService";
-import { debug, error, warn } from "@/utils/logging";
+import { debug, error, logQueryFailure, warn } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 import { roundToDecimals } from "@/utils/numbers";
 import { track } from "@/utils/matomoTracking";
@@ -574,7 +574,11 @@ export default defineComponent({
         })
         .catch((e: { response: { data: string } }) => {
           track("export", "VideoExportFailed");
-          error("Could not load choreo", ERROR_CODES.CHOREO_QUERY_FAILED);
+          logQueryFailure(
+            e,
+            "Could not load choreo",
+            ERROR_CODES.CHOREO_QUERY_FAILED
+          );
           MessagingService.showError(e.response.data, this.$t("fehler"));
         });
     },

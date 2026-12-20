@@ -484,7 +484,7 @@ import LanguageService from "@/services/LanguageService";
 import MessagingService from "@/services/MessagingService";
 import NotificationService from "@/services/NotificationService";
 import toTimeAgo from "@/utils/time";
-import { error, warn } from "@/utils/logging";
+import { logQueryFailure, warn } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 import { track } from "@/utils/matomoTracking";
 import CountryFlag from "vue3-country-flag-icon";
@@ -615,21 +615,27 @@ export default defineComponent({
     },
     load() {
       if (this.$store.state.loggedIn) {
-        this.$store.dispatch("loadUserInfo").catch(() => {
-          error("Could not load user info", ERROR_CODES.USER_INFO_QUERY_FAILED);
+        this.$store.dispatch("loadUserInfo").catch((e: unknown) => {
+          logQueryFailure(
+            e,
+            "Could not load user info",
+            ERROR_CODES.USER_INFO_QUERY_FAILED
+          );
         });
 
-        if (this.$store.state.clubId) {
-          ClubService.getById(this.$store.state.clubId)
+        const clubId = this.$store.state.clubId;
+        if (clubId) {
+          ClubService.getById(clubId)
             .then((club) => {
               this.teams = club?.Teams || [];
               this.choreos = this.teams
                 .map((t) => t.SeasonTeams.map((st) => st.Choreos))
                 .flat(Infinity) as Choreo[];
             })
-            .catch(() => {
-              error(
-                "Could not find club" + this.$store.state.clubId,
+            .catch((e) => {
+              logQueryFailure(
+                e,
+                `Could not find club ${clubId}`,
                 ERROR_CODES.CLUB_QUERY_FAILED
               );
             });
@@ -647,8 +653,12 @@ export default defineComponent({
               .map((t) => t.SeasonTeams.map((st) => st.Choreos))
               .flat(Infinity) as Choreo[];
           })
-          .catch(() => {
-            error("Could not load clubs", ERROR_CODES.CLUB_QUERY_FAILED);
+          .catch((e) => {
+            logQueryFailure(
+              e,
+              "Could not load clubs",
+              ERROR_CODES.CLUB_QUERY_FAILED
+            );
           });
 
         this.loadNotifications();
@@ -660,8 +670,9 @@ export default defineComponent({
           .then((notifications) => {
             this.notifications = notifications;
           })
-          .catch(() => {
-            error(
+          .catch((e) => {
+            logQueryFailure(
+              e,
               "Could not load notifications",
               ERROR_CODES.NOTIFICATION_QUERY_FAILED
             );

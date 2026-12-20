@@ -15,6 +15,7 @@
 - Replaced the start-page filter sidebar with search and season-grouped cards, including season-level actions to add choreographies (#672).
 - Reduced initial page loading work, adjusted stylesheet delivery, and optimized the welcome-page image.
 - Logged expected client errors (4xx, e.g. lineup conflicts) as warnings instead of errors to reduce false alert noise (#736).
+- Logged expected client errors (4xx) from frontend queries as warnings instead of errors, keeping the error level for 5xx and network failures (#733).
 
 ### Fixed
 
@@ -23,6 +24,7 @@
 - Corrected locale selection, canonical URLs, hreflang metadata, and sitemap dates for public pages.
 - Corrected team badge colors and added the plural translation for "Eight" (#672).
 - Added targeted overrides for vulnerable transitive dependencies to address security advisories (#696).
+- Fixed the `Could not find clubnull` log message by capturing the club ID before the request instead of re-reading it after the failure (#733).
 
 ## 1.1 - 2026-11-06
 

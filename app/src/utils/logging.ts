@@ -156,15 +156,19 @@ export function debug(...messages: unknown[]): void {
 
 /**
  * Log a WARN message with a timestamp
- * @param {...unknown[]} messages - Messages to log
+ * @param {unknown} message - Message to log
+ * @param {string} [errorCode] - Error code, kept as a structured field so warnings stay queryable
  */
-export function warn(...messages: unknown[]): void {
-  console.warn(generateTimeStamp(), "WARN", ...messages);
+export function warn(message: unknown, errorCode?: string): void {
+  if (errorCode) console.warn(generateTimeStamp(), "WARN", errorCode, message);
+  else console.warn(generateTimeStamp(), "WARN", message);
+
   if (sendLogsToIngest && !isPrerender()) {
-    logtail!.warn(messages.join(), {
+    logtail!.warn(errorCode ? `${errorCode} ${message}` : String(message), {
       state: store?.state,
       version: VersionService.getAppVersion(),
       user_locale: i18n.global.locale.value,
+      ...(errorCode ? { errorCode } : {}),
       SESSION_ID,
     });
   }
@@ -189,6 +193,39 @@ export function error(
       SESSION_ID,
     });
   }
+}
+
+/**
+ * A 4xx response means the server understood the request and rejected it — an
+ * expected client condition, not a fault. Anything else (5xx, a network failure
+ * with no response at all, or a non-Axios throw) is a fault.
+ * @param {unknown} cause - Rejection value of a failed request
+ * @returns {boolean} Whether the failure is an expected client error
+ */
+function isExpectedClientError(cause: unknown): boolean {
+  const status = (
+    cause as { response?: { status?: number } } | null | undefined
+  )?.response?.status;
+  return typeof status === "number" && status >= 400 && status < 500;
+}
+
+/**
+ * Log a failed backend query at the level matching its cause: an expected 4xx
+ * at `warn`, a 5xx or network failure at `error`.
+ *
+ * Mirrors the server-side rule in `server/src/middlewares/loggingMiddleware.ts`,
+ * so expected failures stop inflating the error-level alert queue on either end.
+ * @param {unknown} cause - Rejection value of the failed request
+ * @param {unknown} message - Message to log
+ * @param {string} errorCode - Error code from `error_codes.ts`
+ */
+export function logQueryFailure(
+  cause: unknown,
+  message: unknown,
+  errorCode: string = ERROR_CODES.UNKNOWN_ERROR ?? "E000"
+): void {
+  if (isExpectedClientError(cause)) warn(message, errorCode);
+  else error(message, errorCode);
 }
 
 /**
