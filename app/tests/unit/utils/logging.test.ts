@@ -69,7 +69,7 @@ describe("logging", () => {
     expect(consoleLog).toHaveBeenCalledTimes(1);
   });
   test("console.warn is called in warn function", async () => {
-    warn();
+    warn("careful");
     expect(consoleWarn).toHaveBeenCalledTimes(1);
   });
   test("console.error is called in warn function", async () => {
