@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.38",
+  "version": "1.2.39",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -81,7 +81,7 @@
     "html-minifier-terser": "7.2.0",
     "jsdoc": "4.0.5",
     "jsdoc-vuejs": "4.0.0",
-    "jsdom": "31.2.0",
+    "jsdom": "31.3.0",
     "prettier": "3.10.3",
     "puppeteer": "26.1.0",
     "sass": "1.109.0",
