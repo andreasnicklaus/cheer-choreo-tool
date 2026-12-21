@@ -146,13 +146,35 @@ describe("logging", () => {
         expect.any(String),
         "WARN",
         "E006",
-        "expected"
+        "expected",
+        expect.objectContaining({ status: 404 })
       );
       expect(consoleError).toHaveBeenCalledWith(
         expect.any(String),
         "ERROR",
         "E006",
-        "unexpected"
+        "unexpected",
+        expect.objectContaining({ status: 500 })
+      );
+    });
+
+    test("keeps the HTTP status and error message of the cause", () => {
+      logQueryFailure({ response: { status: 422 } }, "invalid", "E006");
+      logQueryFailure(new Error("boom"), "broke", "E006");
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.any(String),
+        "WARN",
+        "E006",
+        "invalid",
+        { status: 422 }
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.any(String),
+        "ERROR",
+        "E006",
+        "broke",
+        { cause: "boom" }
       );
     });
 
@@ -273,9 +295,21 @@ describe("logging", () => {
       const transport = Logtail.mock.results[0].value;
       expect(transport.error).toHaveBeenCalledWith(
         "E006 broke",
-        expect.objectContaining({ errorCode: "E006" })
+        expect.objectContaining({ errorCode: "E006", status: 500 })
       );
       expect(transport.warn).not.toHaveBeenCalled();
+    });
+
+    test("logQueryFailure adds the HTTP status to the Logtail context", async () => {
+      const logging = await freshLogging();
+
+      logging.logQueryFailure({ response: { status: 401 } }, "expired", "E006");
+
+      const transport = Logtail.mock.results[0].value;
+      expect(transport.warn).toHaveBeenCalledWith(
+        "E006 expired",
+        expect.objectContaining({ errorCode: "E006", status: 401 })
+      );
     });
 
     test("logRequest reports failing requests to Logtail", async () => {

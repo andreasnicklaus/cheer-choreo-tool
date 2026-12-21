@@ -572,14 +572,17 @@ export default defineComponent({
           this.addAnimationsFromChoreo();
           this.initializeRecorder();
         })
-        .catch((e: { response: { data: string } }) => {
+        .catch((e: { response?: { data?: string } }) => {
           track("export", "VideoExportFailed");
           logQueryFailure(
             e,
             "Could not load choreo",
             ERROR_CODES.CHOREO_QUERY_FAILED
           );
-          MessagingService.showError(e.response.data, this.$t("fehler"));
+          MessagingService.showError(
+            e.response?.data ?? this.$t("errors.offline"),
+            this.$t("fehler")
+          );
         });
     },
     loadUserInfo() {
