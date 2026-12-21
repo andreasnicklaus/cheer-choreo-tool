@@ -109,7 +109,7 @@
 import Cookies from "js-cookie";
 
 import FeedbackService from "@/services/FeedbackService";
-import { error, debug } from "@/utils/logging";
+import { debug, logQueryFailure } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 import { isPrerender } from "@/utils/isPrerender";
 import { defineComponent } from "vue";
@@ -166,8 +166,9 @@ export default defineComponent({
         .then((feedbacks) => {
           this.feedbackAlreadyGiven = feedbacks?.length > 0;
         })
-        .catch(() => {
-          error(
+        .catch((e) => {
+          logQueryFailure(
+            e,
             "Feedback could not be queried",
             ERROR_CODES.FEEDBACK_QUERY_FAILED
           );
