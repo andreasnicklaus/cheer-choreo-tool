@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "1.2.18",
+  "version": "1.2.19",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -105,7 +105,7 @@
     "jest-github-actions-reporter": "1.0.3",
     "live-server": "1.2.2",
     "nodemon": "3.1.14",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "ts-jest": "29.4.15",
     "tsx": "4.23.16"
   },
