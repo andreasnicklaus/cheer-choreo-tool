@@ -4,6 +4,7 @@ import {
   debug,
   error,
   log,
+  logQueryFailure,
   logRequest,
   logWelcomeMessage,
   warn,
@@ -68,12 +69,121 @@ describe("logging", () => {
     expect(consoleLog).toHaveBeenCalledTimes(1);
   });
   test("console.warn is called in warn function", async () => {
-    warn();
+    warn("careful");
     expect(consoleWarn).toHaveBeenCalledTimes(1);
   });
   test("console.error is called in warn function", async () => {
     error();
     expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  describe("warn error codes", () => {
+    test("prefixes the console line with the code when one is given", () => {
+      warn("careful", "E123");
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.any(String),
+        "WARN",
+        "E123",
+        "careful"
+      );
+    });
+
+    test("leaves the console line bare when no code is given", () => {
+      warn("careful");
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.any(String),
+        "WARN",
+        "careful"
+      );
+      expect(consoleWarn.mock.calls[0]).toHaveLength(3);
+    });
+  });
+
+  describe("logQueryFailure", () => {
+    const clientError = (status: number) => ({ response: { status } });
+
+    test.each([400, 401, 403, 404, 409, 429])(
+      "logs a %i response as a warning, not an error",
+      (status) => {
+        logQueryFailure(clientError(status), "failed", "E006");
+
+        expect(consoleWarn).toHaveBeenCalledTimes(1);
+        expect(consoleError).not.toHaveBeenCalled();
+      }
+    );
+
+    test.each([500, 502, 503])(
+      "logs a %i response as an error, not a warning",
+      (status) => {
+        logQueryFailure(clientError(status), "failed", "E006");
+
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        expect(consoleWarn).not.toHaveBeenCalled();
+      }
+    );
+
+    test.each([
+      ["a network failure with no response", {}],
+      ["a null rejection", null],
+      ["an undefined rejection", undefined],
+      ["a non-Axios throw", new Error("boom")],
+      ["a response without a status", { response: {} }],
+      ["a status outside the 4xx/5xx range", { response: { status: 0 } }],
+    ])("logs %s as an error", (_label, cause) => {
+      logQueryFailure(cause, "failed", "E006");
+
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(consoleWarn).not.toHaveBeenCalled();
+    });
+
+    test("keeps the error code on whichever level it lands on", () => {
+      logQueryFailure(clientError(404), "expected", "E006");
+      logQueryFailure(clientError(500), "unexpected", "E006");
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.any(String),
+        "WARN",
+        "E006",
+        "expected",
+        expect.objectContaining({ status: 404 })
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.any(String),
+        "ERROR",
+        "E006",
+        "unexpected",
+        expect.objectContaining({ status: 500 })
+      );
+    });
+
+    test("keeps the HTTP status and error message of the cause", () => {
+      logQueryFailure({ response: { status: 422 } }, "invalid", "E006");
+      logQueryFailure(new Error("boom"), "broke", "E006");
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.any(String),
+        "WARN",
+        "E006",
+        "invalid",
+        { status: 422 }
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.any(String),
+        "ERROR",
+        "E006",
+        "broke",
+        { cause: "boom" }
+      );
+    });
+
+    test("logs exactly once per failure", () => {
+      logQueryFailure(clientError(404), "failed", "E006");
+
+      expect(consoleWarn).toHaveBeenCalledTimes(1);
+      expect(consoleError).not.toHaveBeenCalled();
+    });
   });
 
   test("logRequest logs correct success message", () => {
@@ -126,6 +236,80 @@ describe("logging", () => {
       expect(transport.debug).toHaveBeenCalledTimes(1);
       expect(transport.warn).toHaveBeenCalledTimes(1);
       expect(transport.error).toHaveBeenCalledTimes(1);
+    });
+
+    test("warn sends the error code as a structured field", async () => {
+      const logging = await freshLogging();
+
+      logging.warn("careful", "E123");
+
+      const transport = Logtail.mock.results[0].value;
+      expect(transport.warn).toHaveBeenCalledWith(
+        "E123 careful",
+        expect.objectContaining({ errorCode: "E123" })
+      );
+      expect(transport.error).not.toHaveBeenCalled();
+    });
+
+    test("warn omits the error code field when none is given", async () => {
+      const logging = await freshLogging();
+
+      logging.warn("careful");
+
+      const transport = Logtail.mock.results[0].value;
+      const [, context] = transport.warn.mock.calls[0];
+      expect(context).not.toHaveProperty("errorCode");
+    });
+
+    test("error keeps sending the error code as a structured field", async () => {
+      const logging = await freshLogging();
+
+      logging.error("boom", "E123");
+
+      const transport = Logtail.mock.results[0].value;
+      expect(transport.error).toHaveBeenCalledWith(
+        "E123 boom",
+        expect.objectContaining({ errorCode: "E123" })
+      );
+      expect(transport.warn).not.toHaveBeenCalled();
+    });
+
+    test("logQueryFailure sends an expected failure to Logtail as a warning", async () => {
+      const logging = await freshLogging();
+
+      logging.logQueryFailure({ response: { status: 401 } }, "expired", "E006");
+
+      const transport = Logtail.mock.results[0].value;
+      expect(transport.warn).toHaveBeenCalledWith(
+        "E006 expired",
+        expect.objectContaining({ errorCode: "E006" })
+      );
+      expect(transport.error).not.toHaveBeenCalled();
+    });
+
+    test("logQueryFailure sends an unexpected failure to Logtail as an error", async () => {
+      const logging = await freshLogging();
+
+      logging.logQueryFailure({ response: { status: 500 } }, "broke", "E006");
+
+      const transport = Logtail.mock.results[0].value;
+      expect(transport.error).toHaveBeenCalledWith(
+        "E006 broke",
+        expect.objectContaining({ errorCode: "E006", status: 500 })
+      );
+      expect(transport.warn).not.toHaveBeenCalled();
+    });
+
+    test("logQueryFailure adds the HTTP status to the Logtail context", async () => {
+      const logging = await freshLogging();
+
+      logging.logQueryFailure({ response: { status: 401 } }, "expired", "E006");
+
+      const transport = Logtail.mock.results[0].value;
+      expect(transport.warn).toHaveBeenCalledWith(
+        "E006 expired",
+        expect.objectContaining({ errorCode: "E006", status: 401 })
+      );
     });
 
     test("logRequest reports failing requests to Logtail", async () => {

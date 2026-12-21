@@ -155,16 +155,35 @@ export function debug(...messages: unknown[]): void {
 }
 
 /**
- * Log a WARN message with a timestamp
- * @param {...unknown[]} messages - Messages to log
+ * Extra structured fields attached to a log entry, e.g. the HTTP status of a
+ * failed request.
  */
-export function warn(...messages: unknown[]): void {
-  console.warn(generateTimeStamp(), "WARN", ...messages);
+type LogContext = Record<string, unknown>;
+
+/**
+ * Log a WARN message with a timestamp
+ * @param {unknown} message - Message to log
+ * @param {string} [errorCode] - Error code, kept as a structured field so warnings stay queryable
+ * @param {LogContext} [context] - Extra structured fields, kept so downgraded entries stay diagnosable
+ */
+export function warn(
+  message: unknown,
+  errorCode?: string,
+  context?: LogContext
+): void {
+  const consoleArgs = errorCode
+    ? [generateTimeStamp(), "WARN", errorCode, message]
+    : [generateTimeStamp(), "WARN", message];
+  if (context && Object.keys(context).length) consoleArgs.push(context);
+  console.warn(...consoleArgs);
+
   if (sendLogsToIngest && !isPrerender()) {
-    logtail!.warn(messages.join(), {
+    logtail!.warn(errorCode ? `${errorCode} ${message}` : String(message), {
       state: store?.state,
       version: VersionService.getAppVersion(),
       user_locale: i18n.global.locale.value,
+      ...context,
+      ...(errorCode ? { errorCode } : {}),
       SESSION_ID,
     });
   }
@@ -174,21 +193,78 @@ export function warn(...messages: unknown[]): void {
  * Log an ERROR message with a timestamp and error code
  * @param {unknown} message - Message to log
  * @param {string} [errorCode] - Error code (defaults to UNKNOWN_ERROR)
+ * @param {LogContext} [context] - Extra structured fields kept alongside the error code
  */
 export function error(
   message: unknown,
-  errorCode: string = ERROR_CODES.UNKNOWN_ERROR ?? "E000"
+  errorCode: string = ERROR_CODES.UNKNOWN_ERROR ?? "E000",
+  context?: LogContext
 ): void {
-  console.error(generateTimeStamp(), "ERROR", errorCode, message);
+  const consoleArgs = [generateTimeStamp(), "ERROR", errorCode, message];
+  if (context && Object.keys(context).length) consoleArgs.push(context);
+  console.error(...consoleArgs);
   if (sendLogsToIngest) {
     logtail!.error(`${errorCode} ${message}`, {
       state: store?.state,
       version: VersionService.getAppVersion(),
       user_locale: i18n.global.locale.value,
+      ...context,
       errorCode,
       SESSION_ID,
     });
   }
+}
+
+/**
+ * A 4xx response means the server understood the request and rejected it — an
+ * expected client condition, not a fault. Anything else (5xx, a network failure
+ * with no response at all, or a non-Axios throw) is a fault.
+ * @param {unknown} cause - Rejection value of a failed request
+ * @returns {boolean} Whether the failure is an expected client error
+ */
+function isExpectedClientError(cause: unknown): boolean {
+  const status = (
+    cause as { response?: { status?: number } } | null | undefined
+  )?.response?.status;
+  return typeof status === "number" && status >= 400 && status < 500;
+}
+
+/**
+ * Extract the diagnostic detail worth keeping from a rejection: the HTTP status
+ * when there is a response, and the message of anything thrown as an `Error`.
+ * The rest of a cause (request config, XHR object, stack) is dropped to keep
+ * the log entry small.
+ * @param {unknown} cause - Rejection value of a failed request
+ * @returns {LogContext} Fields to attach to the log entry, possibly empty
+ */
+function failureContext(cause: unknown): LogContext {
+  const context: LogContext = {};
+  const status = (
+    cause as { response?: { status?: number } } | null | undefined
+  )?.response?.status;
+  if (typeof status === "number") context.status = status;
+  if (cause instanceof Error && cause.message) context.cause = cause.message;
+  return context;
+}
+
+/**
+ * Log a failed backend query at the level matching its cause: an expected 4xx
+ * at `warn`, a 5xx or network failure at `error`.
+ *
+ * Mirrors the server-side rule in `server/src/middlewares/loggingMiddleware.ts`,
+ * so expected failures stop inflating the error-level alert queue on either end.
+ * @param {unknown} cause - Rejection value of the failed request
+ * @param {unknown} message - Message to log
+ * @param {string} errorCode - Error code from `error_codes.ts`
+ */
+export function logQueryFailure(
+  cause: unknown,
+  message: unknown,
+  errorCode: string = ERROR_CODES.UNKNOWN_ERROR ?? "E000"
+): void {
+  const context = failureContext(cause);
+  if (isExpectedClientError(cause)) warn(message, errorCode, context);
+  else error(message, errorCode, context);
 }
 
 /**

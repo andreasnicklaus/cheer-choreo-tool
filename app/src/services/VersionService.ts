@@ -1,4 +1,4 @@
-﻿import { debug, error } from "@/utils/logging";
+﻿import { debug, logQueryFailure } from "@/utils/logging";
 import ax from "./RequestService";
 import ERROR_CODES from "@/utils/error_codes";
 import { isPrerender } from "@/utils/isPrerender";
@@ -90,7 +90,7 @@ class VersionService {
         return res.data as string;
       })
       .catch((e: Error) => {
-        error(e, ERROR_CODES.VERSION_QUERY_FAILED);
+        logQueryFailure(e, e, ERROR_CODES.VERSION_QUERY_FAILED);
         return null;
       });
   }

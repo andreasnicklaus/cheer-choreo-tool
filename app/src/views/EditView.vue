@@ -545,7 +545,7 @@ import ParticipantSubstitutionModal from "@/components/modals/ParticipantSubstit
 import MobileChoreoEditModal from "@/components/modals/MobileChoreoEditModal.vue";
 import NewVersionBadge from "@/components/NewVersionBadge.vue";
 import MessagingService from "@/services/MessagingService";
-import { debug, error } from "@/utils/logging";
+import { debug, error, logQueryFailure } from "@/utils/logging";
 import ERROR_CODES from "@/utils/error_codes";
 import { roundToDecimals, clamp } from "@/utils/numbers";
 import FeatureFlagService from "@/services/FeatureFlagService";
@@ -842,7 +842,7 @@ export default defineComponent({
             this.updateProposedPositions();
           })
           .catch((e) => {
-            error(e, ERROR_CODES.CLUB_QUERY_FAILED);
+            logQueryFailure(e, e, ERROR_CODES.CLUB_QUERY_FAILED);
             this.$router
               .push({
                 name: "Start",
