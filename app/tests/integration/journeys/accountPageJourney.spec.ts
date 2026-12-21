@@ -1,7 +1,6 @@
 // sloplint-disable-file TEST-001 -- Assertions are encapsulated in the Playwright page-object methods invoked by these journeys.
-import test from "@playwright/test";
+import { test } from "../utils/fixtures";
 import AccountPage from "../pages/accountPage";
-import { mockDefaultStartRequests } from "../utils/multiRequests";
 import { mockAuthMe } from "../utils/requests";
 import { defaultClubs } from "../testData/club";
 import {
@@ -15,7 +14,6 @@ let accountPage: AccountPage;
 
 test.beforeEach(async ({ page }) => {
   accountPage = new AccountPage(page);
-  await mockDefaultStartRequests(page);
   await accountPage.goToPage();
 });
 
@@ -94,7 +92,6 @@ test.describe("Provider-based UI for local user", () => {
 
 test.describe("Provider-based UI for social user (Google)", () => {
   test.beforeEach(async () => {
-    await mockDefaultStartRequests(accountPage.page);
     await mockAuthMe(accountPage.page, googleUser);
     await accountPage.goToPage();
   });
@@ -117,7 +114,6 @@ test.describe("Provider-based UI for social user (Google)", () => {
 
 test.describe("Provider-based UI for social user (Facebook)", () => {
   test.beforeEach(async () => {
-    await mockDefaultStartRequests(accountPage.page);
     await mockAuthMe(accountPage.page, facebookUser);
     await accountPage.goToPage();
   });
@@ -130,7 +126,6 @@ test.describe("Provider-based UI for social user (Facebook)", () => {
 
 test.describe("Provider-based UI for social user (Github)", () => {
   test.beforeEach(async () => {
-    await mockDefaultStartRequests(accountPage.page);
     await mockAuthMe(accountPage.page, githubUser);
     await accountPage.goToPage();
   });
@@ -143,7 +138,6 @@ test.describe("Provider-based UI for social user (Github)", () => {
 
 test.describe("create club modal owner selection", () => {
   test("should display owner selection options when user has shared access", async () => {
-    await mockDefaultStartRequests(accountPage.page);
     await mockAuthMe(accountPage.page, sharedUser);
     await accountPage.goToPage();
     await accountPage.iOpenCreateClubModal();

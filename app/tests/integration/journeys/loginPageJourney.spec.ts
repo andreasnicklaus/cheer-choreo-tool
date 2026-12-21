@@ -1,7 +1,6 @@
 // sloplint-disable-file TEST-001 -- Assertions are encapsulated in the Playwright page-object methods invoked by these journeys.
-import test, { expect } from "@playwright/test";
+import { test, expect } from "../utils/fixtures";
 import LoginPage from "../pages/loginPage";
-import { mockDefaultStartRequests } from "../utils/multiRequests";
 import {
   mockLoginRequest,
   mockRegistrationRequest,
@@ -17,7 +16,6 @@ let loginPage: LoginPage;
 
 test.beforeEach(async ({ page }) => {
   loginPage = new LoginPage(page);
-  await mockDefaultStartRequests(page);
   await loginPage.goToPage();
 });
 
@@ -49,7 +47,6 @@ test.describe("Not yet logged in", () => {
     );
   });
   test("should redirect to redirectUrl after registration", async () => {
-    await mockDefaultStartRequests(loginPage.page);
     await mockRegistrationRequest(loginPage.page);
     const redirectUrl = `/en/choreo/${defaultChoreos[0].id}`;
     await loginPage.page.goto(
@@ -88,6 +85,20 @@ test.describe("Not yet logged in", () => {
     await page.reload();
     await page.getByRole("button", { name: "Consent" }).click();
 
+    // ConsentWindow only queues rememberConsentGiven in _paq; matomo.js
+    // writes the mtm_consent cookie when it drains that queue. Wait for the
+    // cookie so the reload can't discard a still-queued consent command —
+    // without it, requireConsent keeps Matomo silent and the LoginFailed poll
+    // below times out. Restoring the flag then re-gates Better Stack ingest
+    // (logging.ts reads it at module load) and keeps the consent banner
+    // hidden (issue #734).
+    await page.waitForFunction(() => document.cookie.includes("mtm_consent"));
+
+    await page.evaluate(() =>
+      localStorage.setItem("isTestEnvironment", "true")
+    );
+    await page.reload();
+
     await mockLoginRequest(page);
     await loginPage.iInputUserName("newUserName");
     await loginPage.iInputPassword("falsePassword", "Log in");
@@ -101,7 +112,6 @@ test.describe("Not yet logged in", () => {
       .toBe(true);
   });
   test("should redirect to redirectUrl after login", async () => {
-    await mockDefaultStartRequests(loginPage.page);
     await mockLoginRequest(loginPage.page);
     const redirectUrl = `/en/choreo/${defaultChoreos[0].id}`;
     await loginPage.page.goto(
@@ -211,7 +221,6 @@ test.describe("SSO login", () => {
     await loginPage.iCheckRedirectionToPage();
   });
   test("should redirect to the a page described by redirectUrl on SSO", async () => {
-    await mockDefaultStartRequests(loginPage.page);
     await mockSsoLoginRequest(loginPage.page);
     const redirectUrl = `/en/choreo/${defaultChoreos[0].id}`;
     await loginPage.page.goto(

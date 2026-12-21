@@ -1,13 +1,11 @@
 // sloplint-disable-file TEST-001 -- Assertions are encapsulated in the Playwright page-object methods invoked by these journeys.
-import test from "@playwright/test";
+import { test } from "../utils/fixtures";
 import HelpPage from "../pages/helpPage";
-import { mockDefaultStartRequests } from "../utils/multiRequests";
 
 let helpPage: HelpPage;
 
 test.beforeEach(async ({ page }) => {
   helpPage = new HelpPage(page);
-  await mockDefaultStartRequests(page);
   await helpPage.goToPage();
 });
 

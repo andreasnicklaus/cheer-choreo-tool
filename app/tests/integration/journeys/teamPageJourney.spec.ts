@@ -1,6 +1,5 @@
 // sloplint-disable-file TEST-001 -- Assertions are encapsulated in the Playwright page-object methods invoked by these journeys.
-import test from "@playwright/test";
-import { mockDefaultStartRequests } from "../utils/multiRequests";
+import { test } from "../utils/fixtures";
 import { mockAuthMe, mockTeams } from "../utils/requests";
 import TeamPage from "../pages/teamPage";
 import { sharedTeams } from "../testData/team";
@@ -10,7 +9,6 @@ let teamPage: TeamPage;
 
 test.beforeEach(async ({ page }) => {
   teamPage = new TeamPage(page);
-  await mockDefaultStartRequests(page);
   await teamPage.goToPage();
 });
 
@@ -66,7 +64,6 @@ test("should delete a season", async () => {
 
 test.describe("create team modal owner selection", () => {
   test("should display owner selection options when user has shared access", async ({}, testInfo) => {
-    await mockDefaultStartRequests(teamPage.page);
     await mockAuthMe(teamPage.page, sharedUser);
     await teamPage.goToPage();
     await teamPage.iSetClubId();
@@ -91,7 +88,6 @@ test.describe("create team modal owner selection", () => {
 
 test.describe("create season modal owner selection", () => {
   test("should display owner selection options when user has shared access", async () => {
-    await mockDefaultStartRequests(teamPage.page);
     await mockAuthMe(teamPage.page, sharedUser);
     await teamPage.goToPage();
     await teamPage.iOpenCreateSeasonModal();
