@@ -19,6 +19,11 @@ const API_URL = "https://api.choreo-planer.de";
 // so no e2e request ever reaches the production API (issue #734). Aborting
 // keeps logged-out specs on the current page; a synthetic 401/403 would make
 // RequestService redirect them to the login page.
+// Known exception: bare CORS preflight OPTIONS requests fired by the last page
+// load while Playwright tears the context down still reach the API — by then
+// interception is already off, so Playwright's synthetic preflight answer no
+// longer applies. They carry no data beyond the localhost referrer and are
+// accepted as a Playwright limitation (see PR #757).
 export async function authAnyBackEndRequest(page: Page) {
   await page.route(`${API_URL}/**`, async (route) => {
     if (await checkAuthorization(route.request())) {
