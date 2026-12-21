@@ -15,11 +15,15 @@ import { sharedWithMe, managedByMe } from "../testData/userAccess";
 
 const API_URL = "https://api.choreo-planer.de";
 
+// Answers authenticated API requests locally and aborts unauthenticated ones,
+// so no e2e request ever reaches the production API (issue #734). Aborting
+// keeps logged-out specs on the current page; a synthetic 401/403 would make
+// RequestService redirect them to the login page.
 export async function authAnyBackEndRequest(page: Page) {
   await page.route(`${API_URL}/**`, async (route) => {
     if (await checkAuthorization(route.request())) {
       await route.fulfill({ status: 204 });
-    } else await route.continue();
+    } else await route.abort();
   });
 }
 

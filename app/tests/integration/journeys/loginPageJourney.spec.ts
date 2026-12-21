@@ -88,6 +88,14 @@ test.describe("Not yet logged in", () => {
     await page.reload();
     await page.getByRole("button", { name: "Consent" }).click();
 
+    // Consent lives in the mtm_consent cookie, so restoring the flag and
+    // reloading keeps the banner hidden and Matomo consented, while gating
+    // Better Stack ingest again before the failed login is logged (issue #734).
+    await page.evaluate(() =>
+      localStorage.setItem("isTestEnvironment", "true")
+    );
+    await page.reload();
+
     await mockLoginRequest(page);
     await loginPage.iInputUserName("newUserName");
     await loginPage.iInputPassword("falsePassword", "Log in");

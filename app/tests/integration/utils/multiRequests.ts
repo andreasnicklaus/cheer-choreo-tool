@@ -17,10 +17,12 @@ import {
 } from "./requests";
 import { mockTrackingRequests } from "./trackingRequests";
 import { mockFeatureFlagRequests } from "./featureFlagRequests";
+import { mockLoggingRequests } from "./loggingRequests";
 
 export async function mockDefaultStartRequests(page: Page) {
   await Promise.all([
     authAnyBackEndRequest(page),
+    mockLoggingRequests(page),
     mockNotifications(page),
     mockAuthMe(page),
     mockClubs(page),
