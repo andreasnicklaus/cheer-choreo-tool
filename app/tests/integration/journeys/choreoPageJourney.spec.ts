@@ -1,7 +1,6 @@
 // sloplint-disable-file TEST-001 -- Assertions are encapsulated in the Playwright page-object methods invoked by these journeys.
-import test from "@playwright/test";
+import { test } from "../utils/fixtures";
 import ChoreoPage from "../pages/choreoPage";
-import { mockDefaultStartRequests } from "../utils/multiRequests";
 import { mockAuthMe, mockChoreos, mockClubs } from "../utils/requests";
 import { defaultClubs } from "../testData/club";
 import {
@@ -15,7 +14,6 @@ let choreoPage: ChoreoPage;
 
 test.beforeEach(async ({ page }) => {
   choreoPage = new ChoreoPage(page);
-  await mockDefaultStartRequests(page);
   await choreoPage.goToPage();
 });
 
@@ -29,7 +27,6 @@ test.describe("non-specific to choreo", () => {
   });
 
   test("should display the page with the instant help", async ({}, testInfo) => {
-    await mockDefaultStartRequests(choreoPage.page);
     await mockClubs(
       choreoPage.page,
       defaultClubs.map((club) => ({
@@ -74,7 +71,6 @@ test.describe("non-specific to choreo", () => {
 test.describe("create choreo modal owner selection", () => {
   test("should display owner selection options when user has shared access", async ({}, testInfo) => {
     if (!Boolean(testInfo.project.use.isMobile)) {
-      await mockDefaultStartRequests(choreoPage.page);
       await mockAuthMe(choreoPage.page, sharedUser);
       await choreoPage.goToPage();
       await choreoPage.iSetClubId(defaultClubs[0].id);
