@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.46",
+  "version": "1.2.47",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -60,7 +60,7 @@
     "vuex": "4.1.0"
   },
   "devDependencies": {
-    "@babel/eslint-parser": "7.29.17",
+    "@babel/eslint-parser": "7.29.20",
     "@babel/preset-typescript": "7.29.17",
     "@estruyf/github-actions-reporter": "1.14.1",
     "@iconify-json/bi": "1.2.7",
