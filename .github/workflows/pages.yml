@@ -171,6 +171,7 @@ jobs:
           include-hidden-files: true
 
   test-integration:
+    name: test-integration (${{ matrix.project }})
     needs: [detect-changes, build, install]
     if: needs.detect-changes.outputs.appChanged == 'true'
     timeout-minutes: 30
@@ -182,7 +183,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [1, 2, 3, 4, 5, 6, 7]
+        include:
+          - { project: chromium,       id: chromium,       browser: chromium, deps: chromium }
+          - { project: firefox,        id: firefox,        browser: firefox,  deps: firefox }
+          - { project: webkit,         id: webkit,         browser: webkit,   deps: webkit }
+          - { project: Mobile Chrome,  id: mobile-chrome,  browser: chromium, deps: chromium }
+          - { project: Mobile Safari,  id: mobile-safari,  browser: webkit,   deps: webkit }
+          - { project: Google Chrome,  id: google-chrome,  browser: chrome,   deps: chromium }
+          - { project: Microsoft Edge, id: microsoft-edge, browser: msedge,   deps: chromium }
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -205,25 +213,25 @@ jobs:
         with:
           name: ui-pages
           path: app/dist
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
-        id: playwright-cache
         uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ env.ImageOS }}-playwright-${{ hashFiles('app/package-lock.json') }}
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ env.ImageOS }}-playwright-${{ matrix.browser }}-${{ steps.playwright-version.outputs.version }}
       - name: Install Playwright system dependencies
-        run: npx playwright install-deps
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps ${{ matrix.deps }}
+      - name: Install Playwright browser
+        run: npx playwright install ${{ matrix.browser }}
       - name: Run Playwright tests
-        run: npm run test:e2e -- --shard=${{ matrix.shardIndex }}/7
+        run: npm run test:e2e -- --project="${{ matrix.project }}"
       - name: Upload Playwright Report
         uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.shardIndex }}
+          name: playwright-report-${{ matrix.id }}
           path: "app/playwright-report/"
           retention-days: 30
 
