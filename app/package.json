@@ -112,6 +112,6 @@
     "markdown-it": "15.1.0",
     "html2pdf.js": "0.14.0",
     "glob": "15.0.5",
-    "minimatch": "11.0.12"
+    "minimatch": "11.0.13"
   }
 }
