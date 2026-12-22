@@ -213,11 +213,14 @@ jobs:
         with:
           name: ui-pages
           path: app/dist
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ env.ImageOS }}-playwright-${{ matrix.browser }}-${{ hashFiles('app/package-lock.json') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ env.ImageOS }}-playwright-${{ matrix.browser }}-${{ steps.playwright-version.outputs.version }}
       - name: Install Playwright system dependencies
         run: npx playwright install-deps ${{ matrix.deps }}
       - name: Install Playwright browser
