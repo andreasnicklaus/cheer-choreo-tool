@@ -171,6 +171,7 @@ jobs:
           include-hidden-files: true
 
   test-integration:
+    name: test-integration (${{ matrix.project }})
     needs: [detect-changes, build, install]
     if: needs.detect-changes.outputs.appChanged == 'true'
     timeout-minutes: 30
