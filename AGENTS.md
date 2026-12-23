@@ -65,3 +65,10 @@
 ## Changelog maintenance
 
 - When a notable user- or integrator-facing change ships, update its current minor-version section in `CHANGELOG.md` under `Added`, `Changed`, or `Fixed`, citing the PR when available. Omit dependency-only patch updates and do not add an Unreleased section.
+
+## Issues & Pull Requests
+
+- When filing an issue or pull request, follow the structure of the templates in `.github/` (`ISSUE_TEMPLATE/bug.md`, `ISSUE_TEMPLATE/task.md`, `PULL_REQUEST_TEMPLATE.md`).
+- PR titles get a conventional prefix: `feat:`, `fix:`, `docs:`, `ci:`, `test:`, `refactor:`, `chore:` — optionally with a scope, e.g. `feat(coverage): ...`. Humans may use it too, but are not required to.
+- Issue titles are prefix-less descriptive sentences: state the symptom and, if known, the cause.
+- PR bodies open with `Closes #N` / `Fixes #N` linking the issue, and end with a `Verification` section listing the exact commands run and their results.
