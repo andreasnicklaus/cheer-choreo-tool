@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "1.2.29",
+  "version": "1.2.30",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -34,7 +34,7 @@
   "dependencies": {
     "@logtail/node": "0.6.1",
     "@logtail/winston": "0.6.1",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@sequelize/postgres": "7.0.0-alpha.48",
     "@sloplint/cli": "0.3.0",
     "@types/express": "5.0.6",
