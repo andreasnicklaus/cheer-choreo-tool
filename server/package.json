@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "1.2.35",
+  "version": "1.2.36",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -122,7 +122,7 @@
     "on-headers": "1.1.0",
     "node-gyp": "13.2.0",
     "tar": "8.1.10",
-    "glob": "15.0.8",
+    "glob": "15.0.9",
     "minimatch": "11.0.13",
     "@eslint/eslintrc": {
       "minimatch": "11.0.13"
