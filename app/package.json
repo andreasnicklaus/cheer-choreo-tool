@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.57",
+  "version": "1.2.58",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -50,7 +50,7 @@
     "npm-run-all2": "9.1.0",
     "register-service-worker": "1.7.2",
     "unleash-proxy-client": "3.8.3",
-    "vue": "3.5.47",
+    "vue": "3.5.48",
     "vue-i18n": "11.5.2",
     "vue-matomo": "4.2.0",
     "vue-router": "5.7.6",
@@ -70,7 +70,7 @@
     "@vitejs/plugin-vue": "6.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-    "@vue/compiler-sfc": "3.5.47",
+    "@vue/compiler-sfc": "3.5.48",
     "@vue/tsconfig": "0.9.1",
     "clean-jsdoc-theme": "5.5.1",
     "eslint": "9.39.5",
