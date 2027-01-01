@@ -1,6 +1,6 @@
 {
   "name": "choreo-tool",
-  "version": "1.2.75",
+  "version": "1.2.76",
   "private": true,
   "scripts": {
     "dev": "npm run icons && vite",
@@ -31,7 +31,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@ffmpeg/ffmpeg": "0.12.15",
+    "@ffmpeg/ffmpeg": "0.13.0",
     "@ffmpeg/util": "0.13.0",
     "@intlify/unplugin-vue-i18n": "11.2.10",
     "@logtail/browser": "0.6.1",
