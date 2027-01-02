@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "1.2.51",
+  "version": "1.2.52",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -106,7 +106,7 @@
     "live-server": "1.2.2",
     "nodemon": "3.1.14",
     "prettier": "3.10.3",
-    "ts-jest": "29.4.15",
+    "ts-jest": "29.4.16",
     "tsx": "4.23.16"
   },
   "overrides": {
